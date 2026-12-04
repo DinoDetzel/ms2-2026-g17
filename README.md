@@ -198,25 +198,33 @@ También se puede iniciar mediante:
 ```bash
 npm start
 ```
-## 🧪 Comprobación del servidor
+## 🔌 API
 
-El proyecto cuenta con un endpoint de prueba para verificar que el backend se encuentra funcionando correctamente.
+### `GET /api/health`
 
-Endpoint:
+**Objetivo:** comprobar que el backend está funcionando.
 
-`GET /api/health`
+**Entrada:** no recibe parámetros, body ni headers especiales.
 
-Puede comprobarse accediendo a:
+**Salida:**
 
-http://localhost:3000/api/health
+| Estado | Cuándo | Respuesta |
+|---|---|---|
+| `200 OK` | El servidor está funcionando | `{ "status": "ok", "message": "Sistema de Bomberos funcionando" }` |
 
-La respuesta esperada es:
-```text
-{
-  "status": "ok",
-  "message": "Sistema de Bomberos funcionando"
-}
-```
+Con el servidor en marcha, se puede probar abriendo http://localhost:3000/api/health en el navegador.
+
+### Errores
+
+Cualquier ruta bajo `/api` que no exista, o un método no admitido (por ejemplo, `POST /api/health`), responde:
+
+| Estado | Respuesta |
+|---|---|
+| `404 Not Found` | `{ "status": "error", "message": "Ruta no encontrada" }` |
+
+La respuesta de error es JSON (y no la página HTML por defecto de Express) para que un cliente que espera JSON pueda interpretarla.
+
+Estos casos están verificados en `test/api.test.js`.
 
 ## ✅ Tests
 
