@@ -77,14 +77,20 @@ Salida actual de `npm test` (resumen):
 
 ### Datos (`test/datos.test.js`)
 
-Revisan los checklists de `public/js/data.js`. Como para agregar una unidad alcanza con cargar su lista ahi, un error de tipeo en una propiedad pasaba desapercibido (la app simplemente no mostraba el item o mostraba `undefined`).
+Revisan los checklists de `public/js/data.js`. Como para agregar una unidad alcanza con cargar su lista ahí, un error de tipeo en una propiedad pasaba desapercibido: la app no se rompe, simplemente muestra mal el ítem o no lo muestra.
 
-- Existen los sectores `AUTO` y `MAT`, y `MAT` incluye `CENTRAL` y `DESTACAMENTO`.
-- Ninguna lista esta vacia.
-- Todos los items tienen `cat` e `item` con texto.
-- Todos los items tienen `cant` con texto. En automotores vale `"-"` porque no aplica. En materiales, si falta, `renderizarChecklist` no muestra la cantidad y el error pasa desapercibido.
-- El `tipo` de cada item es uno de los que sabe dibujar `renderizarChecklist` (`combustible`, `escritura` o ninguno).
-- Cada unidad de automotores tiene el control de combustible.
+| Caso | Tipo | Por qué |
+|------|------|---------|
+| Existen los sectores `AUTO` y `MAT` | Normal | Las grillas de Automotores y Materiales se generan a partir de esas dos claves. Si una se renombra, el sector queda vacío. |
+| Cada sector tiene al menos una unidad | Límite | Con un sector sin unidades, la grilla se muestra vacía y no hay nada para controlar. |
+| `MAT` incluye `CENTRAL` y `DESTACAMENTO` | Límite | Son las únicas unidades con clave de texto en lugar de número y llevan un nombre especial en pantalla. |
+| Ninguna lista está vacía | Límite | Una unidad con lista vacía muestra su botón, pero al elegirla no aparece ningún control. |
+| Todos los ítems tienen `cat` e `item` con texto | Error | Sin `item` la fila queda sin descripción; sin `cat` el ítem no muestra su título y queda mezclado con la categoría anterior. |
+| Todos los ítems tienen `cant` con texto | Error | En materiales, si falta, `renderizarChecklist` no muestra la cantidad esperada y no hay ningún aviso. En automotores vale `"-"` porque no aplica. |
+| El `tipo` de cada ítem es válido (`combustible`, `escritura` o ninguno) | Error | Un tipo mal escrito (por ejemplo `"combustibel"`) no da error: el ítem se dibuja como un control común de Bien/Mal y se pierde el selector de combustible. |
+| Cada unidad de automotores tiene el control de combustible | Normal | Todo control de un vehículo incluye el nivel de combustible. |
+| No hay ítems repetidos dentro de una misma categoría (`todo`) | Error | Detectó repeticiones reales, como "Escalera" dos veces en `TECHO` de MAT U-2. Puede ser un error de carga o dos elementos iguales; queda pendiente de confirmar con el cuartel. |
+| Las categorías no tienen espacios de más (`todo`) | Error | Detectó categorías como `"TECHO "`. En pantalla no se nota, pero al agrupar por categoría quedarían dos grupos distintos. |
 
 ### Lo que encontraron los tests (pendiente)
 
