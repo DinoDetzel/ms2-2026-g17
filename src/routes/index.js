@@ -5,6 +5,7 @@ const { rutasControles } = require("./controles");
 const { rutasPendientes } = require("./pendientes");
 const { rutasUsuarios } = require("./usuarios");
 const { rutasMantenimiento } = require("./mantenimiento");
+const { rutasResumen } = require("./resumen");
 const { leerConfigService } = require("../reglas/mantenimiento");
 
 // Arma todas las rutas /api a partir de dos dependencias (contrato en docs/api.md):
@@ -25,6 +26,7 @@ function crearApi({ repo, auth, config = leerConfigService(process.env) }) {
     router.use("/controles", rutasControles({ repo }));
     router.use("/pendientes", rutasPendientes({ repo, auth }));
     router.use("/mantenimiento", rutasMantenimiento({ repo, config }));
+    router.use("/resumen", rutasResumen({ repo, config }));
     router.use("/usuarios", auth.requiereRol("admin"), rutasUsuarios({ repo }));
 
     return router;

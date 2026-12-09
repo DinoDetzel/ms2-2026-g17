@@ -14,6 +14,13 @@ async function rachasDeUnidades(repo, unidadIds) {
     return rachas;
 }
 
+// Pendientes del repo con `racha` y `prioritario`, los prioritarios primero
+async function listarPendientesConPrioridad(repo, filtros = {}) {
+    const pendientes = await repo.listarPendientes(filtros);
+    const rachas = await rachasDeUnidades(repo, new Set(pendientes.map(p => p.unidad_id)));
+    return marcarPrioritarios(pendientes, rachas);
+}
+
 function rutasPendientes({ repo, auth }) {
     const router = express.Router();
 
@@ -27,9 +34,7 @@ function rutasPendientes({ repo, auth }) {
             if (!filtros.unidad) return responderError(res, 400, "El filtro 'unidad' es invalido");
             if (!(await repo.buscarUnidad(filtros.unidad))) return responderError(res, 404, "La unidad no existe");
         }
-        const pendientes = await repo.listarPendientes(filtros);
-        const rachas = await rachasDeUnidades(repo, new Set(pendientes.map(p => p.unidad_id)));
-        res.json(marcarPrioritarios(pendientes, rachas));
+        res.json(await listarPendientesConPrioridad(repo, filtros));
     });
 
     // GET /api/pendientes/:id -> trazabilidad: item, unidad, quien lo reporto y quien lo resolvio.
@@ -71,4 +76,4 @@ function rutasPendientes({ repo, auth }) {
     return router;
 }
 
-module.exports = { rutasPendientes };
+module.exports = { rutasPendientes, listarPendientesConPrioridad };
