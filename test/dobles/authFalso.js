@@ -5,7 +5,7 @@
 function crearAuthFalso(repo) {
     function login(usuario, password) {
         const u = repo._datos.usuarios.find(x => x.usuario === usuario);
-        if (!u || !u.activo || u._password !== password) return null;
+        if (!u || !u.activo || repo._datos.passwords.get(u.id) !== password) return null;
         return `token-${u.id}`;
     }
 
