@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Historial y pendientes - Bomberos</title>
+    <link rel="stylesheet" href="css/historial.css">
+</head>
+<body>
+    <header class="barra">
+        <a class="barra-volver" href="index.html" aria-label="Volver al menu">&lsaquo;</a>
+        <div class="barra-titulo">
+            <strong>Control operativo</strong>
+            <span id="usuario-actual">Cargando...</span>
+        </div>
+    </header>
+
+    <!-- Solo con datos de prueba: permite ver la pantalla como cada rol sin login -->
+    <div id="aviso-prueba" class="aviso-prueba" hidden>
+        <span>Datos de prueba</span>
+        <label>Ver como
+            <select id="rol-prueba">
+                <option value="bombero">bombero</option>
+                <option value="encargado">encargado</option>
+                <option value="admin">admin</option>
+            </select>
+        </label>
+    </div>
+
+    <nav class="pestanas" aria-label="Secciones">
+        <a href="#inicio" data-vista="inicio">Inicio</a>
+        <a href="#historial" data-vista="historial">Historial</a>
+        <a href="#pendientes" data-vista="pendientes">Pendientes <span id="contador-pendientes" class="contador" hidden></span></a>
+    </nav>
+
+    <main>
+        <section id="vista-inicio" class="vista" hidden>
+            <div id="inicio-contenido" class="tarjetas"></div>
+        </section>
+
+        <section id="vista-historial" class="vista" hidden>
+            <form id="form-filtros" class="filtros" novalidate>
+                <label class="campo">Unidad
+                    <select id="filtro-unidad" name="unidad">
+                        <option value="">Todas las unidades</option>
+                    </select>
+                </label>
+                <div class="rangos" role="group" aria-label="Rango rapido">
+                    <button type="button" data-rango="hoy">Hoy</button>
+                    <button type="button" data-rango="7dias">7 dias</button>
+                    <button type="button" data-rango="30dias">30 dias</button>
+                    <button type="button" data-rango="todo">Todo</button>
+                </div>
+                <div class="fechas">
+                    <label class="campo">Desde <input type="date" id="filtro-desde" name="desde"></label>
+                    <label class="campo">Hasta <input type="date" id="filtro-hasta" name="hasta"></label>
+                </div>
+                <p id="error-filtros" class="mensaje-error" role="alert" hidden></p>
+                <button type="submit" class="boton-principal">Buscar</button>
+            </form>
+            <p id="historial-resumen" class="resumen-lista"></p>
+            <ul id="historial-lista" class="lista"></ul>
+        </section>
+
+        <section id="vista-control" class="vista" hidden>
+            <a href="#historial" class="link-volver">&lsaquo; Volver al historial</a>
+            <div id="control-contenido"></div>
+        </section>
+
+        <section id="vista-pendientes" class="vista" hidden>
+            <label class="campo">Unidad
+                <select id="pendientes-unidad">
+                    <option value="">Todas las unidades</option>
+                </select>
+            </label>
+            <p id="error-pendientes" class="mensaje-error" role="alert" hidden></p>
+            <div id="pendientes-contenido"></div>
+        </section>
+    </main>
+
+    <script src="js/data.js"></script>
+    <script src="js/historial/filtros.js"></script>
+    <script src="js/historial/clienteApi.js"></script>
+    <script src="js/historial/apiFalsa.js"></script>
+    <script src="js/historial/pantallas.js"></script>
+</body>
+</html>

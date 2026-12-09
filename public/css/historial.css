@@ -1,0 +1,201 @@
+/* Historial, pendientes e inicio. Pensado para celular primero (se usa en el galpon).
+   Los colores estan en variables para unificarlos con el rediseno de la parte [3]. */
+:root {
+    --fondo: #0f0f0f;
+    --superficie: #1a1a1a;
+    --superficie-2: #232323;
+    --borde: #2e2e2e;
+    --texto: #f2f2f2;
+    --texto-suave: #a0a0a0;
+    --rojo: #d11a1a;
+    --naranja: #ff7a00;
+    --verde: #2fb35a;
+    --amarillo: #ffd000;
+    --radio: 12px;
+    --alto-toque: 48px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--fondo);
+    color: var(--texto);
+    line-height: 1.4;
+    -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] { display: none !important; }
+
+a { color: inherit; }
+
+/* ===== Barra superior ===== */
+.barra {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px;
+    background: var(--superficie);
+    border-bottom: 3px solid var(--rojo);
+    position: sticky; top: 0; z-index: 10;
+}
+.barra-volver {
+    display: grid; place-items: center;
+    width: 40px; height: 40px; flex-shrink: 0;
+    border-radius: 10px; background: var(--superficie-2);
+    font-size: 28px; text-decoration: none;
+}
+.barra-titulo strong { display: block; font-size: 16px; text-transform: uppercase; letter-spacing: .5px; }
+.barra-titulo span { font-size: 13px; color: var(--naranja); }
+
+.aviso-prueba {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 8px 16px; font-size: 13px;
+    background: #3a2a00; color: var(--amarillo);
+}
+.aviso-prueba select { margin-left: 6px; padding: 4px 6px; border-radius: 6px; }
+
+/* ===== Pestanas ===== */
+.pestanas {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    background: var(--superficie);
+    position: sticky; top: 67px; z-index: 9;
+}
+.pestanas a {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: var(--alto-toque);
+    text-decoration: none; font-weight: 600; font-size: 15px;
+    color: var(--texto-suave);
+    border-bottom: 3px solid transparent;
+}
+.pestanas a.activa { color: var(--texto); border-bottom-color: var(--naranja); }
+.contador {
+    min-width: 22px; padding: 1px 7px; border-radius: 11px;
+    background: var(--rojo); color: #fff; font-size: 12px; text-align: center;
+}
+
+main { padding: 16px; max-width: 760px; margin: 0 auto; }
+
+/* ===== Formularios ===== */
+.campo { display: block; font-size: 13px; color: var(--texto-suave); margin-bottom: 12px; }
+.campo select, .campo input {
+    display: block; width: 100%; margin-top: 4px;
+    min-height: var(--alto-toque); padding: 0 12px;
+    font-size: 16px; /* 16px evita el zoom automatico en iPhone */
+    color: var(--texto); background: var(--superficie);
+    border: 1px solid var(--borde); border-radius: var(--radio);
+    color-scheme: dark;
+}
+.campo select:focus, .campo input:focus { outline: 2px solid var(--naranja); border-color: transparent; }
+
+.filtros {
+    background: var(--superficie-2); padding: 14px;
+    border-radius: var(--radio); margin-bottom: 16px;
+}
+.rangos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+.rangos button {
+    min-height: 42px; border-radius: 10px; font-size: 14px; font-weight: 600;
+    background: var(--superficie); color: var(--texto); border: 1px solid var(--borde);
+    cursor: pointer;
+}
+.rangos button.activo { background: var(--naranja); border-color: var(--naranja); color: #111; }
+.fechas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.boton-principal, .boton-resolver {
+    width: 100%; min-height: var(--alto-toque);
+    border: none; border-radius: var(--radio);
+    font-size: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px;
+    cursor: pointer;
+}
+.boton-principal { background: var(--rojo); color: #fff; }
+.boton-principal:active, .boton-resolver:active { transform: scale(.98); }
+.boton-resolver { background: var(--verde); color: #fff; margin-top: 10px; }
+.boton-resolver:disabled { opacity: .6; cursor: wait; }
+
+.mensaje-error {
+    margin: 0 0 12px; padding: 10px 12px; border-radius: 10px;
+    background: #3d0f0f; color: #ffb3b3; font-size: 14px;
+}
+.cargando, .vacio { padding: 24px 8px; text-align: center; color: var(--texto-suave); }
+
+/* ===== Inicio ===== */
+.tarjetas { display: grid; gap: 12px; }
+.tarjeta {
+    background: var(--superficie); border-radius: var(--radio);
+    padding: 16px; border-left: 4px solid var(--naranja);
+}
+.tarjeta.alerta { border-left-color: var(--rojo); }
+.tarjeta.ok { border-left-color: var(--verde); }
+.tarjeta h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; color: var(--texto-suave); }
+.tarjeta .numero { font-size: 40px; font-weight: 800; line-height: 1.1; margin: 4px 0; }
+.tarjeta .numero small { font-size: 16px; font-weight: 600; color: var(--texto-suave); }
+.tarjeta .accion {
+    display: inline-block; margin-top: 8px; padding: 10px 14px;
+    border-radius: 10px; background: var(--superficie-2);
+    text-decoration: none; font-weight: 600; font-size: 14px;
+}
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chip {
+    padding: 4px 10px; border-radius: 14px; font-size: 13px;
+    background: var(--superficie-2); border: 1px solid var(--borde);
+}
+
+/* ===== Listas (historial y pendientes) ===== */
+.resumen-lista { font-size: 13px; color: var(--texto-suave); margin-bottom: 8px; }
+.lista { list-style: none; display: grid; gap: 8px; }
+.fila-control {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 14px 16px; min-height: 64px;
+    background: var(--superficie); border-radius: var(--radio);
+    text-decoration: none;
+}
+.fila-control strong { display: block; font-size: 16px; }
+.fila-control span { font-size: 13px; color: var(--texto-suave); }
+.fila-control .flecha { font-size: 24px; color: var(--texto-suave); }
+
+/* ===== Detalle de un control ===== */
+.link-volver { display: inline-block; padding: 8px 0 14px; color: var(--naranja); text-decoration: none; font-weight: 600; }
+.cabecera-control { background: var(--superficie); border-radius: var(--radio); padding: 16px; margin-bottom: 12px; }
+.cabecera-control h2 { font-size: 20px; }
+.datos-control { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; font-size: 14px; }
+.datos-control dt { color: var(--texto-suave); font-size: 12px; }
+.conteo { display: flex; gap: 8px; margin-top: 12px; }
+.etiqueta {
+    display: inline-block; padding: 2px 9px; border-radius: 10px;
+    font-size: 12px; font-weight: 700; text-transform: uppercase;
+}
+.etiqueta.bien { background: #12361f; color: #7be29b; }
+.etiqueta.mal { background: #4a1010; color: #ff9b9b; }
+.etiqueta.resuelto { background: #2a2a2a; color: var(--texto-suave); }
+
+.categoria { margin-top: 16px; }
+.categoria h3 {
+    font-size: 13px; text-transform: uppercase; letter-spacing: .5px;
+    color: var(--naranja); margin-bottom: 6px;
+}
+.item-resultado {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+    padding: 10px 12px; border-bottom: 1px solid var(--borde); font-size: 15px;
+}
+.item-resultado.mal { background: #241010; border-radius: 8px; border-bottom: none; margin: 4px 0; }
+.item-resultado .observacion { display: block; margin-top: 4px; font-size: 14px; color: #ffc1c1; }
+
+/* ===== Pendientes ===== */
+.grupo-unidad { margin-bottom: 18px; }
+.grupo-unidad h2 {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 17px; margin-bottom: 8px;
+}
+.pendiente {
+    background: var(--superficie); border-radius: var(--radio);
+    padding: 14px 16px; margin-bottom: 8px; border-left: 4px solid var(--rojo);
+    transition: opacity .3s;
+}
+.pendiente.saliendo { opacity: 0; }
+.pendiente .categoria-item { font-size: 12px; color: var(--texto-suave); text-transform: uppercase; }
+.pendiente strong { display: block; font-size: 16px; margin: 2px 0 6px; }
+.pendiente .observacion { font-size: 15px; color: #ffc1c1; }
+.pendiente .link-control { display: inline-block; margin-top: 8px; font-size: 14px; color: var(--naranja); }
+
+@media (min-width: 700px) {
+    .tarjetas { grid-template-columns: repeat(3, 1fr); }
+    .tarjeta.ancha { grid-column: 1 / -1; }
+}
