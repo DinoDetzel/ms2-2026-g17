@@ -51,6 +51,8 @@ function crearClienteApi({
         buscarControles: ({ unidad, desde, hasta } = {}) => pedir("GET", "/controles" + armarQuery({ unidad, desde, hasta })),
         buscarControl: (id) => pedir("GET", `/controles/${id}`),
         listarPendientes: ({ unidad } = {}) => pedir("GET", "/pendientes" + armarQuery({ unidad })),
+        buscarPendiente: (id) => pedir("GET", `/pendientes/${id}`),
+        resumen: (fecha) => pedir("GET", "/resumen" + armarQuery({ fecha })),
         resolverPendiente: (id) => pedir("PATCH", `/pendientes/${id}`, {})
     };
 }

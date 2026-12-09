@@ -193,7 +193,23 @@ main { padding: 16px; max-width: 760px; margin: 0 auto; }
 .pendiente .categoria-item { font-size: 12px; color: var(--texto-suave); text-transform: uppercase; }
 .pendiente strong { display: block; font-size: 16px; margin: 2px 0 6px; }
 .pendiente .observacion { font-size: 15px; color: #ffc1c1; }
-.pendiente .link-control { display: inline-block; margin-top: 8px; font-size: 14px; color: var(--naranja); }
+.pendiente.prioritario { border-left-width: 8px; background: #221414; }
+.pendiente.prioritario .etiqueta { margin-bottom: 6px; }
+.pendiente .racha { margin-top: 6px; font-size: 14px; font-weight: 700; color: var(--amarillo); }
+.acciones-pendiente {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+    margin-top: 10px;
+}
+.pendiente .link-control { font-size: 14px; color: var(--naranja); }
+.boton-secundario {
+    min-height: 40px; padding: 0 12px; border-radius: 10px; cursor: pointer;
+    font-size: 14px; font-weight: 600;
+    background: var(--superficie-2); color: var(--texto); border: 1px solid var(--borde);
+}
+.trazabilidad { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--superficie-2); }
+.trazabilidad .datos-control { margin-top: 0; }
+.tarjeta .dato-extra { font-size: 14px; color: var(--texto-suave); }
+.chip small { color: var(--texto-suave); font-size: 12px; }
 
 @media (min-width: 700px) {
     .tarjetas { grid-template-columns: repeat(3, 1fr); }

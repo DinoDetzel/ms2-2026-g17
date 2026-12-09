@@ -3,7 +3,7 @@
 // Las funciones que dependen del dia reciben "hoy" por parametro para poder testearlas.
 
 /* exported aTextoFecha, sumarDias, rangoRapido, validarRango, fechaLocal, formatearFecha,
-   puedeResolver, agruparPendientes, unidadesSinControlHoy, unirConItems, agruparPorCategoria */
+   puedeResolver, agruparPendientes, haceCuanto, textoRacha, nombrePersona, unirConItems, agruparPorCategoria */
 
 const ROLES_QUE_RESUELVEN = ["encargado", "admin"];
 
@@ -72,34 +72,47 @@ function puedeResolver(rol) {
     return ROLES_QUE_RESUELVEN.includes(rol);
 }
 
-// Pendientes -> [{ unidad, pendientes }] en el orden de la lista de unidades.
-// Las unidades sin pendientes no aparecen.
+// Pendientes -> [{ unidad, pendientes }]. Se respeta el orden en que vienen de la API,
+// que pone primero los prioritarios: la unidad con el problema mas grave queda arriba.
 function agruparPendientes(pendientes, unidades) {
+    const grupos = [];
     const porUnidad = new Map();
     for (const p of pendientes) {
-        if (!porUnidad.has(p.unidad_id)) porUnidad.set(p.unidad_id, []);
-        porUnidad.get(p.unidad_id).push(p);
-    }
-    const grupos = [];
-    for (const unidad of unidades) {
-        if (porUnidad.has(unidad.id)) {
-            grupos.push({ unidad, pendientes: porUnidad.get(unidad.id) });
-            porUnidad.delete(unidad.id);
+        if (!porUnidad.has(p.unidad_id)) {
+            // Si la unidad no vino en la lista, el pendiente no se pierde
+            const unidad = unidades.find(u => u.id === p.unidad_id) || { id: p.unidad_id, sector: "", nombre: `Unidad ${p.unidad_id}` };
+            const grupo = { unidad, pendientes: [] };
+            porUnidad.set(p.unidad_id, grupo);
+            grupos.push(grupo);
         }
-    }
-    // Pendientes de una unidad que no vino en la lista: no se pierden
-    for (const [id, lista] of porUnidad) {
-        grupos.push({ unidad: { id, sector: "", nombre: `Unidad ${id}` }, pendientes: lista });
+        porUnidad.get(p.unidad_id).pendientes.push(p);
     }
     return grupos;
 }
 
-// Unidades que no tienen ningun control con fecha local igual a "hoy" (AAAA-MM-DD)
-function unidadesSinControlHoy(unidades, controles, hoy) {
-    const controladas = new Set(
-        controles.filter(c => fechaLocal(c.fecha) === hoy).map(c => c.unidad_id)
-    );
-    return unidades.filter(u => !controladas.has(u.id));
+// Cuanto paso desde una fecha ISO, en dias de calendario locales: "hoy", "ayer", "hace 3 dias".
+// null (nunca se controlo) -> "nunca".
+function haceCuanto(iso, hoy = new Date()) {
+    if (iso === null || iso === undefined) return "nunca";
+    const dia = fechaLocal(iso);
+    if (!dia) return "-";
+    const [a, m, d] = dia.split("-").map(Number);
+    const inicioHoy = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+    const dias = Math.round((inicioHoy - new Date(a, m - 1, d)) / 86400000);
+    if (dias <= 0) return "hoy";
+    if (dias === 1) return "ayer";
+    return `hace ${dias} dias`;
+}
+
+// Texto para un pendiente reincidente. Con racha 1 es una falla nueva: no se muestra nada.
+function textoRacha(racha) {
+    return Number.isInteger(racha) && racha >= 2 ? `Mal en ${racha} controles seguidos` : null;
+}
+
+// { nombre, apellido } -> "Ana Paz". Sin dato -> "-"
+function nombrePersona(persona) {
+    if (!persona) return "-";
+    return `${persona.nombre ?? ""} ${persona.apellido ?? ""}`.trim() || "-";
 }
 
 // Resultados de un control + items de la unidad -> filas con la descripcion del item
@@ -140,7 +153,9 @@ if (typeof module !== "undefined" && module.exports) {
         formatearFecha,
         puedeResolver,
         agruparPendientes,
-        unidadesSinControlHoy,
+        haceCuanto,
+        textoRacha,
+        nombrePersona,
         unirConItems,
         agruparPorCategoria
     };

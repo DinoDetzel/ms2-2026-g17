@@ -2,8 +2,8 @@
 // Toda la logica sin DOM esta en filtros.js (con tests); aca solo se dibuja.
 // Navegacion por hash: #inicio, #historial, #pendientes, #control/12
 
-/* global CONTROLES, crearClienteApi, crearApiFalsa, rangoRapido, validarRango, aTextoFecha, sumarDias,
-   formatearFecha, puedeResolver, agruparPendientes, unidadesSinControlHoy, unirConItems, agruparPorCategoria */
+/* global CONTROLES, crearClienteApi, crearApiFalsa, rangoRapido, validarRango, formatearFecha, puedeResolver,
+   agruparPendientes, haceCuanto, textoRacha, nombrePersona, unirConItems, agruparPorCategoria */
 
 const parametros = new URLSearchParams(location.search);
 
@@ -97,34 +97,38 @@ async function mostrarInicio() {
     const contenedor = $("inicio-contenido");
     contenedor.replaceChildren(mensaje("cargando", "Cargando resumen..."));
 
-    const hoy = aTextoFecha(new Date());
     try {
-        // Se pide de ayer a manana y se filtra por fecha local: asi un control
-        // de las 23 hs no queda afuera por la diferencia con la hora UTC del servidor.
-        const [controles, pendientes] = await Promise.all([
-            api.buscarControles({ desde: sumarDias(hoy, -1), hasta: sumarDias(hoy, 1) }),
-            api.listarPendientes()
-        ]);
-        const sinControl = unidadesSinControlHoy(estado.unidades, controles, hoy);
-        const controladasHoy = estado.unidades.length - sinControl.length;
+        // GET /api/resumen: el servidor cuenta el dia en hora argentina
+        const resumen = await api.resumen();
+        const sinControl = resumen.sin_controlar;
+        const controladasHoy = resumen.unidades - sinControl.length;
 
         contenedor.replaceChildren(
             el("article", { class: `tarjeta ancha ${sinControl.length ? "alerta" : "ok"}` },
                 el("h2", {}, "Sin controlar hoy"),
-                el("p", { class: "numero" }, String(sinControl.length), " ", el("small", {}, `de ${estado.unidades.length} unidades`)),
+                el("p", { class: "numero" }, String(sinControl.length), " ", el("small", {}, `de ${resumen.unidades} unidades`)),
                 sinControl.length
-                    ? el("div", { class: "chips" }, sinControl.map(u => el("span", { class: "chip" }, u.nombre)))
+                    ? el("div", { class: "chips" }, sinControl.map(u => el("span", { class: "chip" },
+                        u.nombre, " ", el("small", {}, `· ${haceCuanto(u.ultimo_control)}`))))
                     : el("p", {}, "Todas las unidades tienen su control de hoy.")
             ),
-            el("article", { class: `tarjeta ${pendientes.length ? "alerta" : "ok"}` },
+            el("article", { class: `tarjeta ${resumen.pendientes ? "alerta" : "ok"}` },
                 el("h2", {}, "Pendientes"),
-                el("p", { class: "numero" }, String(pendientes.length)),
+                el("p", { class: "numero" }, String(resumen.pendientes)),
+                resumen.pendientes_prioritarios
+                    ? el("p", { class: "dato-extra" }, `${resumen.pendientes_prioritarios} prioritarios (se repiten)`)
+                    : null,
                 el("a", { class: "accion", href: "#pendientes" }, "Ver pendientes ›")
             ),
             el("article", { class: "tarjeta" },
                 el("h2", {}, "Controladas hoy"),
                 el("p", { class: "numero" }, String(controladasHoy)),
                 el("a", { class: "accion", href: "#historial", onclick: () => aplicarRango("hoy") }, "Ver en historial ›")
+            ),
+            el("article", { class: `tarjeta ${resumen.service_proximo ? "alerta" : "ok"}` },
+                el("h2", {}, "Service próximo"),
+                el("p", { class: "numero" }, String(resumen.service_proximo)),
+                el("p", { class: "dato-extra" }, "unidades a menos de 1.000 km del service")
             )
         );
     } catch (error) {
@@ -270,11 +274,22 @@ async function mostrarPendientes() {
 }
 
 function tarjetaPendiente(fila, seccion, contadorGrupo) {
-    const tarjeta = el("article", { class: "pendiente", "data-pendiente": fila.id },
+    const racha = textoRacha(fila.racha);
+    const trazabilidad = el("div", { class: "trazabilidad", hidden: true });
+    const botonTraza = el("button", { class: "boton-secundario", type: "button" }, "¿Quién lo reportó?");
+    botonTraza.addEventListener("click", () => mostrarTrazabilidad(fila.id, trazabilidad, botonTraza));
+
+    const tarjeta = el("article", { class: `pendiente${fila.prioritario ? " prioritario" : ""}`, "data-pendiente": fila.id },
+        fila.prioritario ? el("span", { class: "etiqueta mal" }, "Prioritario") : null,
         el("span", { class: "categoria-item" }, fila.categoria),
         el("strong", {}, fila.descripcion),
         el("p", { class: "observacion" }, fila.observacion),
-        el("a", { class: "link-control", href: `#control/${fila.control_id}` }, "Ver control completo ›")
+        racha ? el("p", { class: "racha" }, racha) : null,
+        el("div", { class: "acciones-pendiente" },
+            el("a", { class: "link-control", href: `#control/${fila.control_id}` }, "Ver control completo ›"),
+            botonTraza
+        ),
+        trazabilidad
     );
     // El boton solo se muestra a encargado y admin. Igual la API devuelve 403 si un bombero lo intenta.
     if (puedeResolver(estado.usuario?.rol)) {
@@ -283,6 +298,35 @@ function tarjetaPendiente(fila, seccion, contadorGrupo) {
         tarjeta.append(boton);
     }
     return tarjeta;
+}
+
+// GET /api/pendientes/:id: quien lo reporto, cuando, con que km, y quien lo resolvio
+async function mostrarTrazabilidad(id, caja, boton) {
+    if (!caja.hidden) {
+        caja.hidden = true;
+        return;
+    }
+    caja.hidden = false;
+    caja.replaceChildren(mensaje("cargando", "Cargando..."));
+    boton.disabled = true;
+    try {
+        const t = await api.buscarPendiente(id);
+        const datos = [
+            ["Reportado por", nombrePersona(t.reportado.por)],
+            ["Fecha", formatearFecha(t.reportado.fecha)]
+        ];
+        if (t.reportado.km !== null && t.reportado.km !== undefined) {
+            datos.push(["Kilometraje", `${t.reportado.km.toLocaleString("es-AR")} km`]);
+        }
+        datos.push(["Resuelto por", t.resuelto ? nombrePersona(t.resuelto_por) : "Sin resolver"]);
+        caja.replaceChildren(el("dl", { class: "datos-control" }, datos.map(([titulo, valor]) =>
+            el("div", {}, el("dt", {}, titulo), el("dd", {}, valor))
+        )));
+    } catch (error) {
+        caja.replaceChildren(mensaje("mensaje-error", error.message));
+    } finally {
+        boton.disabled = false;
+    }
 }
 
 async function resolver(fila, tarjeta, boton, seccion, contadorGrupo) {

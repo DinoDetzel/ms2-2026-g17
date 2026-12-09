@@ -11,7 +11,9 @@ const {
     formatearFecha,
     puedeResolver,
     agruparPendientes,
-    unidadesSinControlHoy,
+    haceCuanto,
+    textoRacha,
+    nombrePersona,
     unirConItems,
     agruparPorCategoria
 } = require("../public/js/historial/filtros.js");
@@ -136,16 +138,18 @@ describe("agruparPendientes", () => {
         { id: 3, sector: "MAT", nombre: "MAT U-2" }
     ];
 
-    test("normal: agrupa por unidad en el orden de la lista de unidades", () => {
+    test("normal: agrupa por unidad respetando el orden de la API (prioritarios primero)", () => {
+        // La API ya ordena: el prioritario de la unidad 3 viene primero
         const pendientes = [
-            { id: 10, unidad_id: 3 },
-            { id: 11, unidad_id: 1 },
-            { id: 12, unidad_id: 3 }
+            { id: 10, unidad_id: 3, prioritario: true },
+            { id: 11, unidad_id: 1, prioritario: false },
+            { id: 12, unidad_id: 3, prioritario: false }
         ];
         const grupos = agruparPendientes(pendientes, unidades);
 
-        assert.deepEqual(grupos.map(g => g.unidad.id), [1, 3]);
-        assert.deepEqual(grupos[1].pendientes.map(p => p.id), [10, 12]);
+        assert.deepEqual(grupos.map(g => g.unidad.id), [3, 1]);
+        assert.equal(grupos[0].unidad.nombre, "MAT U-2");
+        assert.deepEqual(grupos[0].pendientes.map(p => p.id), [10, 12]);
     });
 
     test("limite: sin pendientes no hay grupos", () => {
@@ -160,27 +164,50 @@ describe("agruparPendientes", () => {
     });
 });
 
-describe("unidadesSinControlHoy", () => {
-    const unidades = [{ id: 1 }, { id: 2 }, { id: 3 }];
-    const aIso = (dia, hora) => new Date(2026, 11, dia, hora, 0).toISOString();
+describe("haceCuanto", () => {
+    const aIso = (mes, dia, hora) => new Date(2026, mes, dia, hora, 0).toISOString();
 
-    test("normal: devuelve las unidades sin control con fecha de hoy", () => {
-        const controles = [
-            { unidad_id: 1, fecha: aIso(8, 9) },
-            { unidad_id: 2, fecha: aIso(7, 9) } // ayer: no cuenta
-        ];
-        assert.deepEqual(unidadesSinControlHoy(unidades, controles, "2026-12-08").map(u => u.id), [2, 3]);
+    test("normal: cuenta dias de calendario", () => {
+        assert.equal(haceCuanto(aIso(11, 5, 10), hoy), "hace 3 dias");
     });
 
-    test("limite: todas controladas -> ninguna; ningun control -> todas", () => {
-        const todas = unidades.map(u => ({ unidad_id: u.id, fecha: aIso(8, 7) }));
-        assert.deepEqual(unidadesSinControlHoy(unidades, todas, "2026-12-08"), []);
-        assert.equal(unidadesSinControlHoy(unidades, [], "2026-12-08").length, 3);
+    test("limite: hoy, ayer y cruce de mes", () => {
+        assert.equal(haceCuanto(aIso(11, 8, 7), hoy), "hoy");
+        // Ayer a las 23:59 es "ayer" aunque haya pasado menos de un dia completo
+        assert.equal(haceCuanto(new Date(2026, 11, 7, 23, 59).toISOString(), hoy), "ayer");
+        assert.equal(haceCuanto(aIso(10, 28, 12), hoy), "hace 10 dias");
     });
 
-    test("limite: un control a las 23:00 local cuenta como de hoy aunque en UTC sea manana", () => {
-        const controles = [{ unidad_id: 3, fecha: aIso(8, 23) }];
-        assert.deepEqual(unidadesSinControlHoy(unidades, controles, "2026-12-08").map(u => u.id), [1, 2]);
+    test("error: sin fecha es nunca; fecha invalida no rompe", () => {
+        assert.equal(haceCuanto(null, hoy), "nunca");
+        assert.equal(haceCuanto("no es fecha", hoy), "-");
+    });
+});
+
+describe("textoRacha", () => {
+    test("normal: explica cuantos controles seguidos fallo", () => {
+        assert.equal(textoRacha(3), "Mal en 3 controles seguidos");
+    });
+
+    test("limite: con racha 2 ya se avisa; con 1 es una falla nueva", () => {
+        assert.equal(textoRacha(2), "Mal en 2 controles seguidos");
+        assert.equal(textoRacha(1), null);
+    });
+
+    test("error: sin racha no muestra nada", () => {
+        assert.equal(textoRacha(undefined), null);
+        assert.equal(textoRacha("3"), null);
+    });
+});
+
+describe("nombrePersona", () => {
+    test("normal: nombre y apellido", () => {
+        assert.equal(nombrePersona({ id: 2, nombre: "Ana", apellido: "Paz" }), "Ana Paz");
+    });
+
+    test("error: sin persona (pendiente sin resolver) muestra un guion", () => {
+        assert.equal(nombrePersona(null), "-");
+        assert.equal(nombrePersona({}), "-");
     });
 });
 

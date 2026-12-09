@@ -41,6 +41,8 @@ function crearApiFalsa({ catalogo, hoy = new Date(), rol = "bombero", demoraMs =
     const controles = [];
     const resultados = [];
     const kmPorUnidad = new Map();
+    // La UNIDAD 3 queda cerca del service de los 50.000 km para que el resumen lo muestre
+    const KM_INICIAL = { "UNIDAD 3": 49300 };
 
     // diasAtras: 0 = hoy. mal: posiciones de items (dentro de la unidad) marcados mal.
     function sembrar({ unidad: nombreUnidad, diasAtras, hora, usuario, mal = {}, resueltos = [] }) {
@@ -49,7 +51,7 @@ function crearApiFalsa({ catalogo, hoy = new Date(), rol = "bombero", demoraMs =
         const fecha = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - diasAtras, hora, 15);
         let km = null;
         if (unidad.sector === "AUTO") {
-            km = (kmPorUnidad.get(unidad.id) ?? 40000 + unidad.id * 1000) + 35;
+            km = (kmPorUnidad.get(unidad.id) ?? KM_INICIAL[nombreUnidad] ?? 40000 + unidad.id * 1000) + 35;
             kmPorUnidad.set(unidad.id, km);
         }
         const control = {
@@ -81,7 +83,10 @@ function crearApiFalsa({ catalogo, hoy = new Date(), rol = "bombero", demoraMs =
     sembrar({ unidad: "MAT U-2", diasAtras: 20, hora: 10, usuario: bombero, mal: { 1: "Escalera con un peldano flojo" }, resueltos: [1] });
     sembrar({ unidad: "UNIDAD 2", diasAtras: 7, hora: 9, usuario: bombero });
     sembrar({ unidad: "UNIDAD 1", diasAtras: 6, hora: 17, usuario: encargado });
+    // La luz de giro de la UNIDAD 2 falla en 3 controles seguidos: es un item reincidente (prioritario)
+    sembrar({ unidad: "UNIDAD 2", diasAtras: 5, hora: 9, usuario: encargado, mal: { 10: "Luz de giro derecha no enciende" } });
     sembrar({ unidad: "UNIDAD 3", diasAtras: 3, hora: 11, usuario: bombero, mal: { 4: "Cubierta trasera izquierda con poco aire" } });
+    sembrar({ unidad: "UNIDAD 2", diasAtras: 3, hora: 15, usuario: bombero, mal: { 10: "Sigue sin andar la luz de giro derecha" } });
     sembrar({
         unidad: "UNIDAD 2", diasAtras: 1, hora: 8, usuario: bombero,
         mal: { 10: "Luz de giro derecha quemada", 18: "Nivel de aceite por debajo del minimo" }, resueltos: [18]
@@ -106,6 +111,39 @@ function crearApiFalsa({ catalogo, hoy = new Date(), rol = "bombero", demoraMs =
     const esFecha = (texto) => /^\d{4}-\d{2}-\d{2}$/.test(texto);
     const vacio = (valor) => valor === undefined || valor === null || valor === "";
     const existeUnidad = (id) => unidades.some(u => u.id === Number(id));
+
+    function persona(usuarioId) {
+        const u = Object.values(usuarios).find(x => x.id === usuarioId);
+        return u ? { id: u.id, nombre: u.nombre, apellido: u.apellido } : null;
+    }
+
+    // Misma regla que src/reglas/reincidentes.js: racha = controles seguidos de la unidad
+    // (desde el mas nuevo) con ese item en mal; prioritario si la racha es 3 o mas.
+    function racha(unidadId, itemId) {
+        const deLaUnidad = controles.filter(c => c.unidad_id === unidadId); // ya estan en orden cronologico
+        let cuenta = 0;
+        for (let i = deLaUnidad.length - 1; i >= 0; i--) {
+            const r = resultados.find(x => x.control_id === deLaUnidad[i].id && x.item_id === itemId);
+            if (!r || r.estado !== "mal") break;
+            cuenta++;
+        }
+        return cuenta;
+    }
+
+    // Pendientes con racha y prioritario; los prioritarios primero (racha mas larga arriba)
+    function pendientesConPrioridad() {
+        return resultados
+            .filter(r => r.estado === "mal" && !r.resuelto)
+            .map((r, posicion) => {
+                const unidadId = controles.find(c => c.id === r.control_id).unidad_id;
+                const rachaItem = racha(unidadId, r.item_id);
+                return { ...r, unidad_id: unidadId, racha: rachaItem, prioritario: rachaItem >= 3, posicion };
+            })
+            .sort((a, b) => (Number(b.prioritario) - Number(a.prioritario))
+                || (b.prioritario ? b.racha - a.racha : 0)
+                || a.posicion - b.posicion)
+            .map(({ posicion, ...r }) => r); // eslint-disable-line no-unused-vars
+    }
 
     return {
         // Solo existe en la version de mentira: cambiar de rol sin login
@@ -145,11 +183,50 @@ function crearApiFalsa({ catalogo, hoy = new Date(), rol = "bombero", demoraMs =
 
         listarPendientes({ unidad } = {}) {
             if (!vacio(unidad) && !existeUnidad(unidad)) return fallar(404, "La unidad no existe");
-            const lista = resultados
-                .filter(r => r.estado === "mal" && !r.resuelto)
-                .map(r => ({ ...r, unidad_id: controles.find(c => c.id === r.control_id).unidad_id }))
-                .filter(r => vacio(unidad) || r.unidad_id === Number(unidad));
-            return responder(lista);
+            return responder(pendientesConPrioridad().filter(r => vacio(unidad) || r.unidad_id === Number(unidad)));
+        },
+
+        // GET /api/pendientes/:id -> trazabilidad (abierto o resuelto)
+        buscarPendiente(id) {
+            const resultado = resultados.find(r => r.id === Number(id));
+            if (!resultado || resultado.estado !== "mal") return fallar(404, "El pendiente no existe");
+            const control = controles.find(c => c.id === resultado.control_id);
+            const unidad = unidades.find(u => u.id === control.unidad_id);
+            const item = items.find(i => i.id === resultado.item_id);
+            return responder({
+                id: resultado.id,
+                estado: resultado.estado,
+                observacion: resultado.observacion,
+                resuelto: resultado.resuelto,
+                unidad: { id: unidad.id, nombre: unidad.nombre, sector: unidad.sector },
+                item: { id: item.id, categoria: item.categoria, descripcion: item.descripcion },
+                reportado: { control_id: control.id, fecha: control.fecha, km: control.km, por: persona(control.usuario_id) },
+                resuelto_por: resultado.resuelto ? persona(resultado.resuelto_por) : null
+            });
+        },
+
+        // GET /api/resumen?fecha=AAAA-MM-DD (sin fecha: hoy)
+        resumen(fecha) {
+            if (!vacio(fecha) && !esFecha(fecha)) return fallar(400, "La fecha es invalida (formato AAAA-MM-DD)");
+            const dia = vacio(fecha) ? diaLocal(new Date()) : fecha;
+            const pendientes = pendientesConPrioridad();
+            const sinControlar = unidades
+                .filter(u => !controles.some(c => c.unidad_id === u.id && diaLocal(c.fecha) === dia))
+                .map(u => {
+                    const anteriores = controles.filter(c => c.unidad_id === u.id && diaLocal(c.fecha) <= dia);
+                    const ultimo = anteriores.length ? anteriores[anteriores.length - 1].fecha : null;
+                    return { id: u.id, nombre: u.nombre, sector: u.sector, ultimo_control: ultimo };
+                });
+            // Service cada 10.000 km, aviso cuando faltan 1.000 o menos (valores por defecto de la API)
+            const serviceProximo = [...kmPorUnidad.values()].filter(km => 10000 - (km % 10000) <= 1000).length;
+            return responder({
+                fecha: dia,
+                unidades: unidades.length,
+                sin_controlar: sinControlar,
+                pendientes: pendientes.length,
+                pendientes_prioritarios: pendientes.filter(p => p.prioritario).length,
+                service_proximo: serviceProximo
+            });
         },
 
         resolverPendiente(id) {

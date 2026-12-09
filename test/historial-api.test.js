@@ -51,6 +51,17 @@ describe("crearClienteApi", () => {
         assert.equal(respuesta.resuelto, true);
     });
 
+    test("normal: resumen y trazabilidad usan las rutas del contrato", async () => {
+        const { fetch, pedidos } = crearFetchFalso(200, {});
+        const api = crearClienteApi({ fetch });
+
+        await api.resumen("2026-12-08");
+        await api.resumen();
+        await api.buscarPendiente(11);
+
+        assert.deepEqual(pedidos.map(p => p.url), ["/api/resumen?fecha=2026-12-08", "/api/resumen", "/api/pendientes/11"]);
+    });
+
     test("error: un 401 avisa para volver al login y tira el error", async () => {
         const { fetch } = crearFetchFalso(401, { status: "error", message: "Token invalido" });
         let avisado = false;
@@ -91,8 +102,8 @@ describe("crearApiFalsa respeta el contrato", () => {
         const ultimos7 = await api.buscarControles(rangoRapido("7dias", hoy));
 
         // Los datos de ejemplo tienen un control justo hace 6 dias (entra) y otro hace 7 (no entra)
-        assert.equal(todos.length, 7);
-        assert.equal(ultimos7.length, 5);
+        assert.equal(todos.length, 9);
+        assert.equal(ultimos7.length, 7);
     });
 
     test("error: desde posterior a hasta -> 400; unidad inexistente -> 404", async () => {
@@ -115,6 +126,59 @@ describe("crearApiFalsa respeta el contrato", () => {
         assert.equal(resuelto.resuelto_por, 3);
         assert.equal((await api.listarPendientes()).length, cantidad - 1);
         await assert.rejects(api.resolverPendiente(pendiente.id), { status: 409 });
+    });
+
+    test("reincidentes: un item mal en 3 controles seguidos es prioritario y viene primero", async () => {
+        const api = crearApiFalsa({ catalogo: CONTROLES, hoy });
+        const pendientes = await api.listarPendientes();
+        const prioritarios = pendientes.filter(p => p.prioritario);
+
+        // La luz de giro de la UNIDAD 2 fallo en sus ultimos 3 controles: 3 pendientes con racha 3
+        assert.equal(prioritarios.length, 3);
+        assert.ok(prioritarios.every(p => p.racha === 3));
+        assert.deepEqual(pendientes.slice(0, 3), prioritarios);
+        // limite: una falla nueva tiene racha 1 y no es prioritaria
+        assert.ok(pendientes.some(p => p.racha === 1 && !p.prioritario));
+    });
+
+    test("trazabilidad: quien lo reporto, cuando y quien lo resolvio", async () => {
+        const api = crearApiFalsa({ catalogo: CONTROLES, hoy, rol: "encargado" });
+        const [pendiente] = await api.listarPendientes();
+
+        const abierto = await api.buscarPendiente(pendiente.id);
+        assert.equal(abierto.resuelto_por, null);
+        assert.deepEqual(Object.keys(abierto.reportado.por).sort(), ["apellido", "id", "nombre"]);
+        assert.equal(abierto.item.descripcion.includes("Luces"), true);
+
+        await api.resolverPendiente(pendiente.id);
+        const cerrado = await api.buscarPendiente(pendiente.id);
+        assert.deepEqual(cerrado.resuelto_por, { id: 3, nombre: "Ana", apellido: "Gomez" });
+    });
+
+    test("error: trazabilidad de un id que no existe -> 404", async () => {
+        const api = crearApiFalsa({ catalogo: CONTROLES, hoy });
+        await assert.rejects(api.buscarPendiente(99999), { status: 404 });
+    });
+
+    test("resumen del dia: sin controlar, pendientes, prioritarios y service", async () => {
+        const api = crearApiFalsa({ catalogo: CONTROLES, hoy });
+        const resumen = await api.resumen("2026-12-08");
+
+        assert.equal(resumen.unidades, 27);
+        // Hoy se controlaron UNIDAD 1 y MAT CENTRAL
+        assert.equal(resumen.sin_controlar.length, 25);
+        assert.equal(resumen.pendientes, (await api.listarPendientes()).length);
+        assert.equal(resumen.pendientes_prioritarios, 3);
+        assert.equal(resumen.service_proximo, 1);
+        const unidad2 = resumen.sin_controlar.find(u => u.nombre === "UNIDAD 2");
+        assert.ok(unidad2.ultimo_control);
+        // limite: una unidad que nunca se controlo trae null
+        assert.equal(resumen.sin_controlar.find(u => u.nombre === "UNIDAD 16").ultimo_control, null);
+    });
+
+    test("error: resumen con fecha invalida -> 400", async () => {
+        const api = crearApiFalsa({ catalogo: CONTROLES, hoy });
+        await assert.rejects(api.resumen("08/12/2026"), { status: 400 });
     });
 
     test("los pendientes traen unidad_id y son solo items mal sin resolver", async () => {
