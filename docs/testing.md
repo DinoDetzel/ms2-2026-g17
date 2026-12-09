@@ -92,6 +92,37 @@ Revisan los checklists de `public/js/data.js`. Como para agregar una unidad alca
 | No hay ítems repetidos dentro de una misma categoría (`todo`) | Error | Detectó repeticiones reales, como "Escalera" dos veces en `TECHO` de MAT U-2. Puede ser un error de carga o dos elementos iguales; queda pendiente de confirmar con el cuartel. |
 | Las categorías no tienen espacios de más (`todo`) | Error | Detectó categorías como `"TECHO "`. En pantalla no se nota, pero al agrupar por categoría quedarían dos grupos distintos. |
 
+### Contrato del repo y del auth (`test/contrato/`, `test/contrato.test.js`)
+
+Los tests de rutas usan dobles en memoria. Si el doble se comporta distinto que la base real, los tests pasan igual y no prueban nada. Por eso la interfaz de `docs/api.md` tiene su propia bateria de tests que corre contra **cualquier** implementacion: hoy contra los dobles y, cuando este, contra SQLite y el auth real con la misma linea.
+
+| Caso | Tipo | Por que |
+|------|------|---------|
+| Guardar un control y encontrarlo por unidad (y no en otra) | Normal | Es lo minimo para que el historial funcione. |
+| Filtro de fechas con los dias limite incluidos | Limite | `hasta=2026-12-08` tiene que traer los controles del 8, no cortar en las 00:00. |
+| Item mal aparece en pendientes; resuelto desaparece y guarda quien lo resolvio | Normal | Es el circuito completo de un pendiente. |
+| `ultimoKm` es `null` sin controles | Limite | La validacion de km del primer control depende de eso. |
+| La contrasena no aparece en ningun campo del usuario | Error | Encontro que el doble devolvia la contrasena dentro del usuario (`_password`). Se corrigio. |
+| Login con usuario dado de baja -> `null` | Error | Un bombero dado de baja no tiene que poder entrar. |
+| Token inventado o sin `Bearer` -> 401; rol que no alcanza -> 403 | Error | Son las dos barreras de seguridad de todas las rutas. |
+
+### Reglas de negocio (`test/reincidentes.test.js`, `mantenimiento.test.js`, `trazabilidad.test.js`, `resumen.test.js`)
+
+Cada regla es una funcion pura en `src/reglas/` (se testea sola) y ademas se prueba la ruta con supertest.
+
+| Caso | Tipo | Por que |
+|------|------|---------|
+| Item mal en 3 controles seguidos -> prioritario y primero | Normal | Un problema que se arrastra no puede quedar escondido entre los nuevos. |
+| Racha igual al umbral es prioritario, una menos no | Limite | El borde del umbral es donde mas facil se equivoca un `>` por `>=`. |
+| Un `bien` en el medio corta la racha | Limite | Si se arreglo y volvio a fallar es una falla nueva, no reincidente. |
+| Service: faltan justo 1000 km -> `proximo`; faltan 1001 -> `ok` | Limite | Mismo motivo: el borde del aviso. |
+| Km justo en un multiplo de 10.000 -> el proximo es el siguiente | Limite | Si no, una unidad recien salida del service quedaria con "faltan 0". |
+| Unidad nunca controlada -> `sin_datos` y al final | Error | No hay km para calcular; no se puede inventar. |
+| Valores invalidos en `SERVICE_CADA_KM` -> valor por defecto | Error | Un `.env` mal escrito no puede romper el aviso. |
+| Trazabilidad de un pendiente resuelto dice quien lo cerro y nunca muestra `password_hash` | Normal y error | Queda registro de quien firmo que se arreglo, sin exponer datos sensibles. |
+| Control a las 23:30 cuenta para ese dia y no para el siguiente | Limite | Las fechas se guardan en UTC (UTC-3 aca): sin pasar a hora argentina, la unidad apareceria "sin controlar" aunque se haya controlado. |
+| Consultar un dia pasado ignora los controles posteriores | Limite | El resumen de ayer no puede cambiar por lo que se hizo hoy. |
+
 ### Lo que encontraron los tests (pendiente)
 
 - Items repetidos en la misma categoria: por ejemplo "Escalera" dos veces en `TECHO` de MAT U-2 y U-8, y "Apositos" dos veces en `BOLSO DE TRAUMA`. Puede ser un error de carga o que realmente haya dos elementos iguales con distinta cantidad. Lo dejamos como `todo` hasta confirmarlo con el cuartel.
@@ -101,4 +132,5 @@ Revisan los checklists de `public/js/data.js`. Como para agregar una unidad alca
 
 - No hay tests de interfaz: `app.js` usa el DOM (`document`, `localStorage`, `alert`) y no se ejecuta en Node. La navegacion, el login y el dibujo del checklist los seguimos probando a mano en `localhost:3000`.
 - La cobertura que muestra `npm run test:coverage` (100%) es solo de los archivos que cargan los tests (`src/app.js`, `controles.js`, `data.js`). `app.js` del frontend no aparece en el reporte.
-- No hay base de datos ni endpoints de guardado todavia, asi que no hay tests de persistencia.
+- Todavia no hay base de datos: los tests de contrato corren solo contra los dobles. Cuando este `src/db` hay que agregar su linea en `test/contrato.test.js`.
+- El token vencido no esta en el contrato porque depende de como se arme el token; va en los tests del auth real.

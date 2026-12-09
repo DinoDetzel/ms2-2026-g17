@@ -72,8 +72,64 @@ Filtros opcionales. Fechas en formato `AAAA-MM-DD`, los dias limite se incluyen.
 
 | Metodo | Ruta | Quien | Respuesta |
 |--------|------|-------|-----------|
-| GET | `/api/pendientes?unidad=1` | logueado | resultados con `estado: "mal"` y `resuelto: false`, con `unidad_id` |
+| GET | `/api/pendientes?unidad=1` | logueado | resultados con `estado: "mal"` y `resuelto: false`, con `unidad_id`, `racha` y `prioritario` |
+| GET | `/api/pendientes/:id` | logueado | trazabilidad del pendiente (abierto o resuelto), ver abajo |
 | PATCH | `/api/pendientes/:id` | encargado, admin | el resultado con `resuelto: true` y `resuelto_por` |
+
+### Items reincidentes
+
+Cada pendiente trae:
+- `racha`: en cuantos de los ultimos controles **seguidos** de su unidad ese item dio `mal` (contando desde el mas nuevo; un `bien` corta la racha).
+- `prioritario`: `true` si la racha es de 3 o mas. Es un problema que se viene arrastrando.
+
+Los prioritarios vienen primero (los de racha mas larga arriba); el resto mantiene el orden del repo.
+
+### Trazabilidad: `GET /api/pendientes/:id`
+
+```json
+{
+  "id": 11, "estado": "mal", "observacion": "Freno de mano flojo", "resuelto": true,
+  "unidad": { "id": 1, "nombre": "U-1", "sector": "AUTO" },
+  "item": { "id": 11, "categoria": "DIARIO", "descripcion": "Frenos" },
+  "reportado": { "control_id": 4, "fecha": "2026-12-08T13:20:00.000Z", "km": 15230,
+                 "por": { "id": 2, "nombre": "Ana", "apellido": "Paz" } },
+  "resuelto_por": { "id": 3, "nombre": "Luis", "apellido": "Sosa" }
+}
+```
+
+`resuelto_por` es `null` si sigue abierto. Si el id es de un resultado `bien` o no existe -> 404.
+
+## Mantenimiento
+
+`GET /api/mantenimiento?estado=proximo` (logueado). Solo unidades `AUTO`, la mas urgente primero:
+
+```json
+[{ "unidad_id": 1, "nombre": "U-1", "km": 9500, "proximo_service": 10000, "faltan_km": 500, "estado": "proximo" }]
+```
+
+- El service es cada `SERVICE_CADA_KM` km (por defecto 10000): el proximo es el siguiente multiplo despues del km del ultimo control.
+- `estado`: `proximo` si faltan `SERVICE_AVISO_KM` km o menos (por defecto 1000), `ok` si falta mas, `sin_datos` si la unidad nunca se controlo (esas van al final).
+- Filtro `estado` opcional; otro valor -> 400.
+- No se registran los services hechos: es un aviso por km, no un historial de taller.
+
+## Resumen del dia
+
+`GET /api/resumen?fecha=2026-12-08` (logueado). Sin `fecha` usa el dia de hoy. Pensado para la pantalla de inicio.
+
+```json
+{
+  "fecha": "2026-12-08",
+  "unidades": 27,
+  "sin_controlar": [{ "id": 2, "nombre": "CENTRAL", "sector": "MAT", "ultimo_control": "2026-12-07T12:00:00.000Z" }],
+  "pendientes": 4,
+  "pendientes_prioritarios": 3,
+  "service_proximo": 1
+}
+```
+
+- `sin_controlar`: unidades sin ningun control ese dia, con la fecha de su ultimo control hasta ese dia (`null` si nunca).
+- El dia se cuenta en **hora argentina**: un control a las 23:30 es de ese dia aunque en UTC ya sea el siguiente.
+- Fecha invalida -> 400.
 
 ## Usuarios (solo admin)
 
@@ -93,6 +149,16 @@ Filtros opcionales. Fechas en formato `AAAA-MM-DD`, los dias limite se incluyen.
 
 `crearApp({ repo, auth })` en `src/app.js` recibe estos dos objetos. Las funciones pueden ser sincronicas (better-sqlite3) o devolver promesas: las rutas usan `await` en todas.
 En los tests de rutas se usan dobles con esta misma forma: `test/dobles/repoEnMemoria.js` y `test/dobles/authFalso.js`.
+
+Los endpoints de reincidentes, mantenimiento, trazabilidad y resumen **no agregan funciones**: usan solo las de abajo.
+
+**Tests de contrato:** `test/contrato/repo.js` y `test/contrato/auth.js` prueban esta interfaz sin importar la implementacion. Hoy corren contra los dobles (`test/contrato.test.js`). Para probar el repo y el auth reales alcanza con agregar una linea en ese archivo:
+
+```js
+probarContratoRepo("SQLite en memoria", () => crearRepo(":memory:"));
+```
+
+El repo de prueba tiene que tener al menos una unidad `AUTO` y una `MAT` con items. `resuelto` tiene que salir como `true`/`false` (no `1`/`0`).
 
 ### repo
 
