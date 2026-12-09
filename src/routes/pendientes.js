@@ -3,6 +3,7 @@ const { parsearId } = require("../validaciones");
 const { responderError } = require("./respuestas");
 const { ultimosControles } = require("../reglas/historial");
 const { calcularRachas, marcarPrioritarios, CONTROLES_A_MIRAR } = require("../reglas/reincidentes");
+const { armarTrazabilidad } = require("../reglas/trazabilidad");
 
 // Para cada unidad con pendientes calcula cuantos controles seguidos fallo cada item
 async function rachasDeUnidades(repo, unidadIds) {
@@ -29,6 +30,28 @@ function rutasPendientes({ repo, auth }) {
         const pendientes = await repo.listarPendientes(filtros);
         const rachas = await rachasDeUnidades(repo, new Set(pendientes.map(p => p.unidad_id)));
         res.json(marcarPrioritarios(pendientes, rachas));
+    });
+
+    // GET /api/pendientes/:id -> trazabilidad: item, unidad, quien lo reporto y quien lo resolvio.
+    // Funciona tambien con pendientes ya resueltos (es el registro de quien lo cerro).
+    router.get("/:id", async (req, res) => {
+        const id = parsearId(req.params.id);
+        if (!id) return responderError(res, 400, "El id de pendiente es invalido");
+
+        const resultado = await repo.buscarResultado(id);
+        if (!resultado || resultado.estado !== "mal") return responderError(res, 404, "El pendiente no existe");
+
+        const control = await repo.buscarControl(resultado.control_id);
+        const unidad = await repo.buscarUnidad(control.unidad_id);
+        const items = await repo.listarItems(unidad.id);
+        res.json(armarTrazabilidad({
+            resultado,
+            control,
+            unidad,
+            item: items.find(i => i.id === resultado.item_id),
+            reporto: await repo.buscarUsuarioPorId(control.usuario_id),
+            resolvio: resultado.resuelto_por ? await repo.buscarUsuarioPorId(resultado.resuelto_por) : null
+        }));
     });
 
     // PATCH /api/pendientes/:id -> marcar como resuelto (solo encargado y admin)
