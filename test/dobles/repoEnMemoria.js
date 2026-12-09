@@ -14,6 +14,7 @@ function crearRepoEnMemoria() {
         { id: 20, unidad_id: 2, categoria: "SECTOR BOMBA", descripcion: "Bichero", tipo: null, cantidad: "1" }
     ];
     const usuarios = [];
+    const passwords = new Map(); // id de usuario -> contrasena, solo para el auth falso
     const controles = [];
     const resultados = [];
 
@@ -91,7 +92,9 @@ function crearRepoEnMemoria() {
         crearUsuario({ password, ...datos }) {
             // En el doble el "hash" es falso: lo importante es que no quede la contrasena tal cual
             const usuario = { id: usuarios.length + 1, ...datos, password_hash: `hash:${password.length}`, activo: true };
-            usuario._password = password; // solo para que el auth falso pueda hacer login
+            // La contrasena queda aparte para que el auth falso pueda hacer login,
+            // pero nunca sale en lo que devuelve el repo (igual que con el hash real)
+            passwords.set(usuario.id, password);
             usuarios.push(usuario);
             return copia(usuario);
         },
@@ -102,7 +105,7 @@ function crearRepoEnMemoria() {
         },
 
         // Solo para tests: ver lo guardado tal cual
-        _datos: { unidades, items, usuarios, controles, resultados }
+        _datos: { unidades, items, usuarios, passwords, controles, resultados }
     };
 }
 

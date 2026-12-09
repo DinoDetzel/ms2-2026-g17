@@ -9,7 +9,7 @@ const carpetaPublica = path.join(__dirname, "..", "public");
 // La app recibe el repositorio (acceso a la base de datos) y el auth (login y roles)
 // por parametro. Asi en los tests se le pasan dobles de prueba y en el servidor
 // los reales. Sin repo y auth solo funcionan /api/health y los archivos estaticos.
-function crearApp({ repo, auth } = {}) {
+function crearApp({ repo, auth, config } = {}) {
     const app = express();
 
     app.use(express.json());
@@ -23,7 +23,7 @@ function crearApp({ repo, auth } = {}) {
     });
 
     if (repo && auth) {
-        app.use("/api", crearApi({ repo, auth }));
+        app.use("/api", crearApi({ repo, auth, config }));
     }
 
     // Cualquier ruta /api que no exista responde 404 en JSON en lugar del HTML por defecto
