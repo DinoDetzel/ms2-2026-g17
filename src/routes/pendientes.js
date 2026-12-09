@@ -1,11 +1,24 @@
 const express = require("express");
 const { parsearId } = require("../validaciones");
 const { responderError } = require("./respuestas");
+const { ultimosControles } = require("../reglas/historial");
+const { calcularRachas, marcarPrioritarios, CONTROLES_A_MIRAR } = require("../reglas/reincidentes");
+
+// Para cada unidad con pendientes calcula cuantos controles seguidos fallo cada item
+async function rachasDeUnidades(repo, unidadIds) {
+    const rachas = new Map();
+    for (const unidadId of unidadIds) {
+        rachas.set(unidadId, calcularRachas(await ultimosControles(repo, unidadId, CONTROLES_A_MIRAR)));
+    }
+    return rachas;
+}
 
 function rutasPendientes({ repo, auth }) {
     const router = express.Router();
 
-    // GET /api/pendientes?unidad=3 -> items marcados mal sin resolver
+    // GET /api/pendientes?unidad=3 -> items marcados mal sin resolver.
+    // Cada uno trae `racha` (controles seguidos con ese item mal) y `prioritario`;
+    // los prioritarios vienen primero.
     router.get("/", async (req, res) => {
         const filtros = {};
         if (req.query.unidad !== undefined) {
@@ -13,7 +26,9 @@ function rutasPendientes({ repo, auth }) {
             if (!filtros.unidad) return responderError(res, 400, "El filtro 'unidad' es invalido");
             if (!(await repo.buscarUnidad(filtros.unidad))) return responderError(res, 404, "La unidad no existe");
         }
-        res.json(await repo.listarPendientes(filtros));
+        const pendientes = await repo.listarPendientes(filtros);
+        const rachas = await rachasDeUnidades(repo, new Set(pendientes.map(p => p.unidad_id)));
+        res.json(marcarPrioritarios(pendientes, rachas));
     });
 
     // PATCH /api/pendientes/:id -> marcar como resuelto (solo encargado y admin)
