@@ -178,6 +178,10 @@ Actualmente contiene:
 
 `PORT=3000`
 
+`SERVICE_CADA_KM=10000` (cada cuantos km va al service una unidad AUTO)
+
+`SERVICE_AVISO_KM=1000` (desde cuantos km antes se avisa que le toca)
+
 Para configurar el entorno local, crear un archivo .env tomando como referencia .env.example.
 
 Ejemplo:
