@@ -1,14 +1,18 @@
-// Corre los tests de contrato contra las implementaciones que existen hoy.
-// Cuando este src/db y src/auth (parte [1]) se agrega una linea por cada uno, por ejemplo:
-//   probarContratoRepo("SQLite en memoria", () => crearRepo(":memory:"));
-// y si pasa, la API funciona con la base real sin tocar las rutas.
+// Corre los tests de contrato contra todas las implementaciones del repo y del auth:
+// los dobles de prueba y los reales. Si los reales pasan, la API funciona con la
+// base real sin tocar las rutas.
 
 const { probarContratoRepo } = require("./contrato/repo");
 const { probarContratoAuth } = require("./contrato/auth");
 const { crearRepoEnMemoria } = require("./dobles/repoEnMemoria");
 const { crearAuthFalso } = require("./dobles/authFalso");
+const { crearRepo } = require("../src/db");
+
+// rondasHash bajo: bcrypt con el costo real hace que los tests tarden mucho
+const repoSqlite = () => crearRepo(":memory:", { rondasHash: 4 });
 
 probarContratoRepo("repo en memoria (doble)", () => crearRepoEnMemoria());
+probarContratoRepo("SQLite en memoria", repoSqlite);
 
 probarContratoAuth("auth falso (doble)", () => {
     const repo = crearRepoEnMemoria();
