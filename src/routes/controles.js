@@ -1,11 +1,26 @@
 const express = require("express");
-const { parsearId, validarControl, validarFiltrosFecha } = require("../validaciones");
+const { parsearId, validarControl, validarFiltrosFecha, TIPOS_CON_VALOR } = require("../validaciones");
 const { responderError } = require("./respuestas");
+
+// Texto recortado, o null si no hay nada escrito
+const textoONull = texto => (typeof texto === "string" && texto.trim() ? texto.trim() : null);
+
+// Lo que se guarda de cada resultado ya validado. Los items comunes llevan estado
+// y los de combustible o escritura llevan valor; el otro campo queda en null.
+function resultadoParaGuardar(resultado, item) {
+    const conValor = TIPOS_CON_VALOR.includes(item?.tipo);
+    return {
+        item_id: resultado.item_id,
+        estado: conValor ? null : resultado.estado,
+        valor: conValor ? textoONull(resultado.valor) : null,
+        observacion: textoONull(resultado.observacion)
+    };
+}
 
 function rutasControles({ repo }) {
     const router = express.Router();
 
-    // POST /api/controles  { unidad_id, km, combustible, resultados: [{ item_id, estado, observacion }] }
+    // POST /api/controles  { unidad_id, km, combustible, resultados: [{ item_id, estado | valor, observacion }] }
     router.post("/", async (req, res) => {
         const cuerpo = req.body || {};
         if (!Number.isInteger(cuerpo.unidad_id) || cuerpo.unidad_id <= 0) {
@@ -28,11 +43,7 @@ function rutasControles({ repo }) {
             fecha: new Date().toISOString(),
             km: unidad.sector === "AUTO" ? cuerpo.km : null,
             combustible: unidad.sector === "AUTO" ? (cuerpo.combustible ?? null) : null,
-            resultados: cuerpo.resultados.map(r => ({
-                item_id: r.item_id,
-                estado: r.estado,
-                observacion: typeof r.observacion === "string" && r.observacion.trim() ? r.observacion.trim() : null
-            }))
+            resultados: cuerpo.resultados.map(r => resultadoParaGuardar(r, items.find(i => i.id === r.item_id)))
         });
 
         res.status(201).json(await repo.buscarControl(id));

@@ -194,6 +194,52 @@ describe("Guardar control", () => {
         assert.equal(res.status, 201);
         assert.equal(res.body.km, null);
     });
+
+    describe("items de combustible y escritura", () => {
+        beforeEach(() => {
+            repo._datos.items.push(
+                { id: 21, unidad_id: 2, categoria: "GENERADOR", descripcion: "Nivel de combustible", tipo: "combustible", cantidad: "-" },
+                { id: 22, unidad_id: 2, categoria: "EXTINTOR", descripcion: "Numero de cilindro", tipo: "escritura", cantidad: "-" }
+            );
+        });
+
+        test("normal: se guardan con valor y estado null, y no generan pendientes", async () => {
+            const res = await enviarControl({
+                unidad_id: 2,
+                resultados: [
+                    { item_id: 20, estado: "bien" },
+                    { item_id: 21, valor: "1/4" },
+                    { item_id: 22, valor: "  CIL-4455  " }
+                ]
+            });
+            assert.equal(res.status, 201);
+            const porItem = id => res.body.resultados.find(r => r.item_id === id);
+            assert.deepEqual([porItem(21).estado, porItem(21).valor], [null, "1/4"]);
+            assert.equal(porItem(22).valor, "CIL-4455");
+            assert.equal(porItem(20).valor, null);
+            const pendientes = await request(app).get("/api/pendientes").set("Authorization", tokens.bombero);
+            assert.deepEqual(pendientes.body, []);
+        });
+
+        test("limite: escritura vacia se guarda como null", async () => {
+            const res = await enviarControl({
+                unidad_id: 2,
+                resultados: [{ item_id: 20, estado: "bien" }, { item_id: 21, valor: "LLENO" }, { item_id: 22, valor: "   " }]
+            });
+            assert.equal(res.status, 201);
+            assert.equal(res.body.resultados.find(r => r.item_id === 22).valor, null);
+        });
+
+        test("error: combustible sin nivel -> 400 y no se guarda", async () => {
+            const res = await enviarControl({
+                unidad_id: 2,
+                resultados: [{ item_id: 20, estado: "bien" }, { item_id: 21, estado: "bien" }, { item_id: 22 }]
+            });
+            assert.equal(res.status, 400);
+            assert.match(res.body.message, /no se marca bien o mal/);
+            assert.equal(repo._datos.controles.length, 0);
+        });
+    });
 });
 
 describe("Historial de controles", () => {

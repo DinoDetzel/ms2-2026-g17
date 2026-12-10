@@ -6,6 +6,12 @@ const ESTADOS = ["bien", "mal"];
 const ROLES = ["bombero", "encargado", "admin"];
 const COMBUSTIBLE = ["VACIO", "1/4", "1/2", "3/4", "LLENO"];
 const LARGO_MINIMO_PASSWORD = 8;
+const LARGO_MAXIMO_VALOR = 200;
+
+// Items que no se marcan bien/mal sino que llevan un valor:
+//   combustible: el nivel (obligatorio, uno de COMBUSTIBLE)
+//   escritura: un dato escrito, como el numero de cilindro (opcional)
+const TIPOS_CON_VALOR = ["combustible", "escritura"];
 
 function esEnteroPositivo(valor) {
     return Number.isInteger(valor) && valor > 0;
@@ -46,9 +52,36 @@ function validarKm(km, kmAnterior) {
     return null;
 }
 
-function validarResultado(resultado) {
+function validarResultadoConValor(resultado, tipo) {
+    const id = resultado.item_id;
+    if (resultado.estado !== undefined && resultado.estado !== null) {
+        return `El item ${id} no se marca bien o mal: lleva un valor`;
+    }
+    if (tipo === "combustible") {
+        if (!COMBUSTIBLE.includes(resultado.valor)) {
+            return `El nivel de combustible del item ${id} tiene que ser uno de: ${COMBUSTIBLE.join(", ")}`;
+        }
+        return null;
+    }
+    // escritura: puede quedar vacio
+    if (resultado.valor === undefined || resultado.valor === null) return null;
+    if (typeof resultado.valor !== "string") return `El valor del item ${id} tiene que ser texto`;
+    if (resultado.valor.trim().length > LARGO_MAXIMO_VALOR) {
+        return `El valor del item ${id} no puede tener mas de ${LARGO_MAXIMO_VALOR} caracteres`;
+    }
+    return null;
+}
+
+// item: el item de la unidad al que corresponde el resultado (para saber su tipo).
+// Sin item (o con tipo vacio) se valida como un item comun: bien o mal.
+function validarResultado(resultado, item = {}) {
     if (!resultado || typeof resultado !== "object") return "Cada resultado tiene que ser un objeto";
     if (!esEnteroPositivo(resultado.item_id)) return "Cada resultado necesita un item_id valido";
+    if (TIPOS_CON_VALOR.includes(item.tipo)) return validarResultadoConValor(resultado, item.tipo);
+
+    if (resultado.valor !== undefined && resultado.valor !== null) {
+        return `El item ${resultado.item_id} se marca bien o mal y no lleva valor`;
+    }
     if (!ESTADOS.includes(resultado.estado)) {
         return `El estado del item ${resultado.item_id} tiene que ser 'bien' o 'mal'`;
     }
@@ -78,10 +111,11 @@ function validarControl(cuerpo, { unidad, items, kmAnterior }) {
         return "El control tiene que tener resultados";
     }
 
-    const idsUnidad = new Set(items.map(i => i.id));
+    const itemsPorId = new Map(items.map(i => [i.id, i]));
+    const idsUnidad = new Set(itemsPorId.keys());
     const vistos = new Set();
     for (const resultado of cuerpo.resultados) {
-        const error = validarResultado(resultado);
+        const error = validarResultado(resultado, itemsPorId.get(resultado?.item_id));
         if (error) return error;
         if (!idsUnidad.has(resultado.item_id)) {
             return `El item ${resultado.item_id} no pertenece a esta unidad`;
@@ -126,6 +160,8 @@ module.exports = {
     ROLES,
     COMBUSTIBLE,
     LARGO_MINIMO_PASSWORD,
+    LARGO_MAXIMO_VALOR,
+    TIPOS_CON_VALOR,
     parsearId,
     esFechaValida,
     validarFiltrosFecha,

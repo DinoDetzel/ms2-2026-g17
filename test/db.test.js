@@ -235,11 +235,18 @@ describe("API con la base real (de punta a punta)", () => {
 
         const control = await request(app).post("/api/controles").set("Authorization", bombero).send({
             unidad_id: unidad.id,
-            resultados: items.map((item, i) => (i === 0
-                ? { item_id: item.id, estado: "mal", observacion: "Falta" }
-                : { item_id: item.id, estado: "bien" }))
+            resultados: items.map((item, i) => {
+                if (item.tipo === "combustible") return { item_id: item.id, valor: "1/2" };
+                if (item.tipo === "escritura") return { item_id: item.id, valor: "dato" };
+                return i === 0
+                    ? { item_id: item.id, estado: "mal", observacion: "Falta" }
+                    : { item_id: item.id, estado: "bien" };
+            })
         });
-        assert.equal(control.status, 201);
+        assert.equal(control.status, 201, control.body.message);
+        const combustible = items.find(i => i.tipo === "combustible");
+        assert.ok(combustible, "La unidad de prueba tiene que tener un item de combustible");
+        assert.equal(control.body.resultados.find(r => r.item_id === combustible.id).valor, "1/2");
         assert.equal(control.body.usuario_id, alta.body.id);
 
         const pendientes = (await request(app).get("/api/pendientes").set("Authorization", bombero)).body;
