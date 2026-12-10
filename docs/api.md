@@ -147,12 +147,12 @@ Los prioritarios vienen primero (los de racha mas larga arriba); el resto mantie
 
 ## Interfaz interna: lo que la API espera de `src/db` y `src/auth` (parte [1])
 
-`crearApp({ repo, auth })` en `src/app.js` recibe estos dos objetos. Las funciones pueden ser sincronicas (better-sqlite3) o devolver promesas: las rutas usan `await` en todas.
+`crearApp({ repo, auth })` en `src/app.js` recibe estos dos objetos. Las implementaciones reales son `crearRepo(ruta)` en `src/db` (SQLite con better-sqlite3) y `crearAuth(repo, { secreto })` en `src/auth` (bcryptjs + JWT); `src/server.js` las arma y se las pasa. Las funciones pueden ser sincronicas (better-sqlite3) o devolver promesas: las rutas usan `await` en todas.
 En los tests de rutas se usan dobles con esta misma forma: `test/dobles/repoEnMemoria.js` y `test/dobles/authFalso.js`.
 
 Los endpoints de reincidentes, mantenimiento, trazabilidad y resumen **no agregan funciones**: usan solo las de abajo.
 
-**Tests de contrato:** `test/contrato/repo.js` y `test/contrato/auth.js` prueban esta interfaz sin importar la implementacion. Hoy corren contra los dobles (`test/contrato.test.js`). Para probar el repo y el auth reales alcanza con agregar una linea en ese archivo:
+**Tests de contrato:** `test/contrato/repo.js` y `test/contrato/auth.js` prueban esta interfaz sin importar la implementacion. Corren contra los dobles y contra el repo y el auth reales (`test/contrato.test.js`). Para probar otra implementacion alcanza con agregar una linea en ese archivo:
 
 ```js
 probarContratoRepo("SQLite en memoria", () => crearRepo(":memory:"));
