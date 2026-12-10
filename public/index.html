@@ -14,9 +14,11 @@
             <div style="font-size: 50px; margin-bottom: 15px; color: #b80000;">🛡️</div>
             <h1>Sistema de control y gestion</h1>
             <p>Ing. White · Sistema Interno</p>
-            <input type="text" id="nombre-login" placeholder="NOMBRE" autocapitalize="words" autocomplete="off">
-            <input type="text" id="apellido-login" placeholder="APELLIDO" autocapitalize="words" autocomplete="off">
-            <button class="btn-login" onclick="iniciarSesion()">INGRESAR</button>
+            <form onsubmit="iniciarSesion(event)">
+                <input type="text" id="usuario-login" placeholder="USUARIO" autocapitalize="none" autocomplete="username">
+                <input type="password" id="password-login" placeholder="CONTRASEÑA" autocomplete="current-password">
+                <button type="submit" class="btn-login">INGRESAR</button>
+            </form>
         </div>
     </section>
 

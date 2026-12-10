@@ -5,14 +5,20 @@ let unidadSeleccionada = "";
 // =========================================================
 // 1. INICIO DE SESIÓN
 // =========================================================
-function iniciarSesion() {
-    const nom = document.getElementById('nombre-login').value;
-    const ape = document.getElementById('apellido-login').value;
-    const usuario = armarUsuario(nom, ape);
-    if (!usuario) return alert("Por favor, ingresá nombre y apellido.");
+// Clave nueva: las sesiones viejas (guardadas con nombre y apellido) dejan de valer
+const CLAVE_SESION = "sesionBomberos";
+
+function iniciarSesion(evento) {
+    evento.preventDefault(); // el form no tiene que recargar la pagina
+    const campoPassword = document.getElementById('password-login');
+    const usuario = validarLogin(document.getElementById('usuario-login').value, campoPassword.value);
+    if (!usuario) {
+        campoPassword.value = '';
+        return alert("Usuario o contraseña incorrectos.");
+    }
 
     usuarioActivo = usuario;
-    localStorage.setItem("usuarioBomberosConectado", usuarioActivo);
+    localStorage.setItem(CLAVE_SESION, usuarioActivo);
     ingresarAlSistema();
 }
 
@@ -33,12 +39,12 @@ function ingresarAlSistema() {
 }
 
 function cerrarSesion() {
-    localStorage.removeItem("usuarioBomberosConectado");
+    localStorage.removeItem(CLAVE_SESION);
     location.reload();
 }
 
 window.addEventListener('load', function() {
-    const guardado = localStorage.getItem("usuarioBomberosConectado");
+    const guardado = localStorage.getItem(CLAVE_SESION);
     if (guardado) { 
         usuarioActivo = guardado; 
         ingresarAlSistema(); 

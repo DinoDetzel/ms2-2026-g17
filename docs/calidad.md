@@ -45,7 +45,7 @@ Tambien agregamos un 404 en JSON para las rutas `/api` que no existen.
 
 - `obtenerControles(catalogo, sector, id)`: ahora recibe el catalogo por parametro en vez de leer la variable global, asi en los tests se le puede pasar cualquier dato.
 - `nombreUnidad`, `etiquetaBoton`, `esUnidadEspecial`: antes eran condicionales repetidos dentro de `seleccionarUnidad` y `generarGrilla`.
-- `armarUsuario`: validacion del login (nombre y apellido obligatorios, sin espacios de mas).
+- `validarLogin`: validacion del login con usuario y contrasena (por ahora contra credenciales provisorias, hasta conectar `POST /api/auth/login`).
 
 `controles.js` y `data.js` exportan con `module.exports` solo si existe `module` (en Node). En el navegador se cargan como antes con `<script>`.
 

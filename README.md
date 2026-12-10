@@ -41,7 +41,7 @@ El objetivo principal es facilitar el seguimiento del mantenimiento y permitir q
 
 Lo que se puede usar hoy al ejecutar el proyecto en `http://localhost:3000`:
 
-- **Ingreso al sistema:** se ingresa con nombre y apellido (ambos obligatorios). El navegador recuerda la sesión hasta que se presiona `CERRAR SESIÓN`.
+- **Ingreso al sistema:** se ingresa con usuario y contraseña. Por ahora hay un único usuario provisorio (`admin` / `admin1234`) validado en el navegador, hasta que se conecte el login de la API. El navegador recuerda la sesión hasta que se presiona `CERRAR SESIÓN`.
 - **Menú de sectores:** acceso a `Materiales`, `Automotores` y `Electricidad`, junto con los datos de los encargados de cada sector.
 - **Automotores:** grilla con las 14 unidades del cuartel. Al elegir una se muestra su checklist de control, con carga del nivel de combustible y del kilometraje actual.
 - **Materiales:** grilla con las unidades que llevan equipamiento, más `CENTRAL` y `DESTACAMENTO`. Cada checklist muestra la cantidad que debería haber de cada elemento.
