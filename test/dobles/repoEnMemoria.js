@@ -49,6 +49,10 @@ function crearRepoEnMemoria() {
                 resultados.push({
                     id: resultados.length + 1,
                     control_id: control.id,
+                    // Misma forma que en la base: lo que no venga queda en null
+                    estado: null,
+                    valor: null,
+                    observacion: null,
                     ...r,
                     resuelto: false,
                     resuelto_por: null
