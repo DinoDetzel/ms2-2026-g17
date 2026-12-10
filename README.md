@@ -41,7 +41,7 @@ El objetivo principal es facilitar el seguimiento del mantenimiento y permitir q
 
 Lo que se puede usar hoy al ejecutar el proyecto en `http://localhost:3000`:
 
-- **Ingreso al sistema:** se ingresa con usuario y contraseña. La pantalla todavía usa un único usuario provisorio (`admin` / `admin1234`) validado en el navegador, aunque la API ya tiene el login real (`POST /api/auth/login`). El navegador recuerda la sesión hasta que se presiona `CERRAR SESIÓN`.
+- **Ingreso al sistema:** se ingresa con usuario y contraseña, validados por la API contra la base de datos (las contraseñas se guardan como hash). El navegador guarda solo un token de sesión, que dura 12 horas o hasta que se presiona `CERRAR SESIÓN`. En el encabezado se muestra el nombre y apellido del usuario.
 - **Base de datos:** SQLite en `datos/bomberos.db`, que se crea sola al iniciar el servidor con las unidades y checklists de `public/js/data.js`. El primer admin se crea con `npm run crear-admin` (ver la sección *Base de datos y primer usuario*).
 - **API:** usuarios y roles (`bombero`, `encargado`, `admin`), guardado y consulta de controles, pendientes, mantenimiento por km y resumen del día. Detalle en [docs/api.md](docs/api.md).
 - **Menú de sectores:** acceso a `Materiales`, `Automotores` y `Electricidad`, junto con los datos de los encargados de cada sector.
@@ -61,7 +61,6 @@ Lo que está planificado y todavía no está implementado:
 - **Inventario y stock:** administrar altas, bajas y el estado de herramientas y equipamiento especializado (trauma, rescate en altura, riesgo eléctrico, equipos de respiración autónoma).
 - **Vencimientos y alertas:** seguimiento de VTV, services y otros vencimientos de las unidades, con avisos de lo que requiere atención.
 - **Tareas pendientes:** listado de mantenimientos necesarios y equipos que requieren revisión, generado a partir de los controles con ítems en `Mal`.
-- **Login de la pantalla contra la API:** usar `POST /api/auth/login` en lugar del usuario provisorio del navegador.
 - **Pantallas de usuarios y pendientes:** los usuarios, roles y pendientes ya existen en la API, pero todavía no tienen pantalla.
 - **Checklists desde el backend:** servir los checklists desde la API en lugar de cargarlos en el navegador con `data.js`.
 
@@ -286,7 +285,7 @@ Qué se prueba:
 - `test/rutas.test.js`, `test/validaciones.test.js` y los de reglas (`reincidentes`, `mantenimiento`, `trazabilidad`, `resumen`): las rutas de la API y sus reglas.
 - `test/contrato.test.js`: que la base SQLite y el login real cumplan la misma interfaz que los dobles de prueba.
 - `test/db.test.js`: carga de unidades desde `data.js`, admin inicial, tokens vencidos o ajenos, y un recorrido completo de la API con la base real (en memoria, no deja archivos).
-- `test/controles.test.js`: `obtenerControles`, nombres de unidades y validación del login, con casos normales, límite y de error.
+- `test/controles.test.js`: `obtenerControles`, nombres de unidades y nombre del usuario en el encabezado, con casos normales, límite y de error.
 - `test/datos.test.js`: que los checklists de `data.js` estén bien cargados.
 
 Si todo está bien la salida termina con `fail 0`. Los tests marcados como `todo` son problemas detectados en los datos que todavía no corregimos; se muestran pero no hacen fallar la corrida.
@@ -304,6 +303,6 @@ Qué encontramos con ESLint y los tests, y qué cambiamos: [docs/calidad.md](doc
 
 ## 🚧 Estado actual
 
-El proyecto se encuentra en desarrollo. El backend en Node.js y Express tiene base de datos SQLite, login con roles y la API completa de controles. El frontend todavía usa el login provisorio, los checklists salen de `data.js` y el guardado del control todavía no llama a la API.
+El proyecto se encuentra en desarrollo. El backend en Node.js y Express tiene base de datos SQLite, login con roles y la API completa de controles. El frontend ya usa el login real, pero los checklists todavía salen de `data.js` y el guardado del control todavía no llama a la API.
 
 Tiene tests automatizados del backend, de la base de datos, de la lógica del checklist y de los datos. La interfaz (navegación y pantallas) todavía se prueba a mano.

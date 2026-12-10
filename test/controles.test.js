@@ -6,7 +6,7 @@ const {
     esUnidadEspecial,
     etiquetaBoton,
     nombreUnidad,
-    validarLogin
+    nombreParaMostrar
 } = require("../public/js/controles.js");
 const { CONTROLES } = require("../public/js/data.js");
 
@@ -89,27 +89,21 @@ describe("nombres de unidades", () => {
     });
 });
 
-describe("validarLogin (login)", () => {
-    test("normal: usuario y contrasena correctos devuelven el usuario", () => {
-        assert.equal(validarLogin("admin", "admin1234"), "admin");
+describe("nombreParaMostrar (header)", () => {
+    test("normal: nombre y apellido del usuario logueado", () => {
+        assert.equal(nombreParaMostrar({ usuario: "lopez", nombre: "Juan", apellido: "Lopez" }), "Juan Lopez");
     });
 
-    test("limite: ignora espacios alrededor del usuario", () => {
-        assert.equal(validarLogin("  admin ", "admin1234"), "admin");
+    test("limite: sin espacios de mas y con un solo dato", () => {
+        assert.equal(nombreParaMostrar({ usuario: "lopez", nombre: " Juan ", apellido: "" }), "Juan");
     });
 
-    test("limite: la contrasena no se recorta ni ignora mayusculas", () => {
-        assert.equal(validarLogin("admin", " admin1234"), null);
-        assert.equal(validarLogin("admin", "ADMIN1234"), null);
+    test("limite: sin nombre ni apellido muestra el nombre de usuario", () => {
+        assert.equal(nombreParaMostrar({ usuario: "lopez" }), "lopez");
     });
 
-    test("error: contrasena o usuario incorrectos", () => {
-        assert.equal(validarLogin("admin", "otra-clave"), null);
-        assert.equal(validarLogin("perez", "admin1234"), null);
-    });
-
-    test("error: campos vacios o undefined no rompen", () => {
-        assert.equal(validarLogin("", ""), null);
-        assert.equal(validarLogin(undefined, undefined), null);
+    test("error: null o undefined no rompen", () => {
+        assert.equal(nombreParaMostrar(null), "");
+        assert.equal(nombreParaMostrar(undefined), "");
     });
 });

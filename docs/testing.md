@@ -70,9 +70,9 @@ Salida actual de `npm test` (resumen):
 | Unidad inexistente devuelve `[]` y avisa por consola | Error | Si falta una unidad la pantalla queda vacia pero no se rompe, y queda el aviso. |
 | Sector inexistente y unidad que no existe en ese sector | Error | Por ejemplo la U-1 tiene controles de AUTO pero no de MAT. |
 | Catalogo `undefined` o dato que no es lista | Error | La funcion no tiene que tirar excepcion. |
-| `validarLogin` con usuario y contrasena correctos | Normal | Es el unico caso en que se entra al sistema. |
-| `validarLogin` con espacios alrededor del usuario | Limite | El usuario puede escribir espacios sin querer; la contrasena se compara tal cual. |
-| `validarLogin` con datos incorrectos, vacios o `undefined` | Error | No se tiene que poder entrar sin credenciales validas. |
+| `nombreParaMostrar` con nombre y apellido | Normal | Es lo que se ve en el header al entrar. |
+| `nombreParaMostrar` sin nombre ni apellido, o con espacios | Limite | Si faltan datos se muestra el nombre de usuario en vez de un header vacio. |
+| `nombreParaMostrar` con `null` o `undefined` | Error | No tiene que romper la pantalla. |
 | `nombreUnidad` y `etiquetaBoton` | Normal y limite | El titulo cambia segun el sector y las unidades especiales no llevan prefijo. |
 
 ### Datos (`test/datos.test.js`)
