@@ -27,12 +27,18 @@ function nombreUnidad(sector, id) {
     return sector === "AUTO" ? "UNIDAD " + id : "MAT U-" + id;
 }
 
-// Devuelve el nombre completo en mayusculas o null si falta algun dato
-function armarUsuario(nombre, apellido) {
-    const nom = (nombre ?? "").trim();
-    const ape = (apellido ?? "").trim();
-    if (!nom || !ape) return null;
-    return (nom + " " + ape).replace(/\s+/g, " ").toUpperCase();
+// Credenciales provisorias hasta que este el login real contra la API
+// (POST /api/auth/login, ver docs/api.md). Estan en el navegador: no son seguras.
+const CREDENCIALES_PROVISORIAS = { usuario: "admin", password: "admin1234" };
+
+// Devuelve el nombre de usuario si usuario y contrasena son correctos, o null si no.
+// Al usuario se le sacan los espacios de los extremos; a la contrasena no.
+function validarLogin(usuario, password) {
+    const u = (usuario ?? "").trim();
+    if (u !== CREDENCIALES_PROVISORIAS.usuario || password !== CREDENCIALES_PROVISORIAS.password) {
+        return null;
+    }
+    return u;
 }
 
 if (typeof module !== "undefined" && module.exports) {
@@ -41,6 +47,6 @@ if (typeof module !== "undefined" && module.exports) {
         esUnidadEspecial,
         etiquetaBoton,
         nombreUnidad,
-        armarUsuario
+        validarLogin
     };
 }

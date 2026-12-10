@@ -6,7 +6,7 @@ const {
     esUnidadEspecial,
     etiquetaBoton,
     nombreUnidad,
-    armarUsuario
+    validarLogin
 } = require("../public/js/controles.js");
 const { CONTROLES } = require("../public/js/data.js");
 
@@ -89,26 +89,27 @@ describe("nombres de unidades", () => {
     });
 });
 
-describe("armarUsuario (login)", () => {
-    test("normal: une nombre y apellido en mayusculas", () => {
-        assert.equal(armarUsuario("Juan", "Perez"), "JUAN PEREZ");
+describe("validarLogin (login)", () => {
+    test("normal: usuario y contrasena correctos devuelven el usuario", () => {
+        assert.equal(validarLogin("admin", "admin1234"), "admin");
     });
 
-    test("limite: ignora espacios al principio, al final y repetidos", () => {
-        assert.equal(armarUsuario("  Juan  ", " Perez "), "JUAN PEREZ");
-        assert.equal(armarUsuario("Juan  Carlos", "Perez"), "JUAN CARLOS PEREZ");
+    test("limite: ignora espacios alrededor del usuario", () => {
+        assert.equal(validarLogin("  admin ", "admin1234"), "admin");
     });
 
-    test("error: falta el nombre o el apellido", () => {
-        assert.equal(armarUsuario("", "Perez"), null);
-        assert.equal(armarUsuario("Juan", ""), null);
+    test("limite: la contrasena no se recorta ni ignora mayusculas", () => {
+        assert.equal(validarLogin("admin", " admin1234"), null);
+        assert.equal(validarLogin("admin", "ADMIN1234"), null);
     });
 
-    test("error: solo espacios cuenta como vacio", () => {
-        assert.equal(armarUsuario("   ", "Perez"), null);
+    test("error: contrasena o usuario incorrectos", () => {
+        assert.equal(validarLogin("admin", "otra-clave"), null);
+        assert.equal(validarLogin("perez", "admin1234"), null);
     });
 
-    test("error: valores undefined no rompen", () => {
-        assert.equal(armarUsuario(undefined, undefined), null);
+    test("error: campos vacios o undefined no rompen", () => {
+        assert.equal(validarLogin("", ""), null);
+        assert.equal(validarLogin(undefined, undefined), null);
     });
 });
