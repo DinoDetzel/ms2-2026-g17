@@ -45,7 +45,9 @@ Tambien agregamos un 404 en JSON para las rutas `/api` que no existen.
 
 - `obtenerControles(catalogo, sector, id)`: ahora recibe el catalogo por parametro en vez de leer la variable global, asi en los tests se le puede pasar cualquier dato.
 - `nombreUnidad`, `etiquetaBoton`, `esUnidadEspecial`: antes eran condicionales repetidos dentro de `seleccionarUnidad` y `generarGrilla`.
-- `validarLogin`: validacion del login con usuario y contrasena (por ahora contra credenciales provisorias, hasta conectar `POST /api/auth/login`).
+- `nombreParaMostrar`: el texto del header con el usuario logueado (nombre y apellido, o el nombre de usuario si faltan).
+
+Antes tambien estaba `validarLogin`, que comparaba contra credenciales fijas (`admin` / `admin1234`) escritas en el navegador: cualquiera las veia en el codigo. Se borro cuando se conecto el login real (`POST /api/auth/login`, ver punto 6).
 
 `controles.js` y `data.js` exportan con `module.exports` solo si existe `module` (en Node). En el navegador se cargan como antes con `<script>`.
 
@@ -57,6 +59,15 @@ Ahora cada item se arma con `createElement` dentro de un `DocumentFragment` y se
 ### 5. Nombre de usuario con innerHTML
 
 El nombre que escribe el usuario en el login se mostraba con `innerHTML`. Si alguien escribia HTML (por ejemplo `<b>Perez</b>`) se interpretaba. Ahora se usa `textContent`.
+
+### 6. Login real con base de datos
+
+El login del navegador era provisorio y la sesion era solo el nombre guardado en `localStorage`: cualquiera podia escribir otro nombre ahi y "entrar".
+
+- Las contrasenas se guardan en SQLite como hash de `bcryptjs`, nunca en texto plano.
+- Al entrar, la API entrega un token firmado (JWT, 12 h). El navegador guarda solo el token y lo manda en `Authorization: Bearer`. Sin la clave del servidor (`JWT_SECRETO`) no se puede fabricar uno.
+- En cada pedido el servidor vuelve a leer el usuario de la base: si un admin lo da de baja o le cambia el rol, vale en el momento, sin esperar a que el token se venza.
+- El repo y el auth reales pasan los mismos tests de contrato que los dobles (`test/contrato.test.js`).
 
 ## Verificacion
 

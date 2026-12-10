@@ -41,25 +41,27 @@ El objetivo principal es facilitar el seguimiento del mantenimiento y permitir q
 
 Lo que se puede usar hoy al ejecutar el proyecto en `http://localhost:3000`:
 
-- **Ingreso al sistema:** se ingresa con usuario y contraseña. Por ahora hay un único usuario provisorio (`admin` / `admin1234`) validado en el navegador, hasta que se conecte el login de la API. El navegador recuerda la sesión hasta que se presiona `CERRAR SESIÓN`.
+- **Ingreso al sistema:** se ingresa con usuario y contraseña, validados por la API contra la base de datos (las contraseñas se guardan como hash). El navegador guarda solo un token de sesión, que dura 12 horas o hasta que se presiona `CERRAR SESIÓN`. En el encabezado se muestra el nombre y apellido del usuario.
+- **Base de datos:** SQLite en `datos/bomberos.db`, que se crea sola al iniciar el servidor con las unidades y checklists de `public/js/data.js`. El primer admin se crea con `npm run crear-admin` (ver la sección *Base de datos y primer usuario*).
+- **API:** usuarios y roles (`bombero`, `encargado`, `admin`), guardado y consulta de controles, pendientes, mantenimiento por km y resumen del día. Detalle en [docs/api.md](docs/api.md).
 - **Menú de sectores:** acceso a `Materiales`, `Automotores` y `Electricidad`, junto con los datos de los encargados de cada sector.
 - **Automotores:** grilla con las 14 unidades del cuartel. Al elegir una se muestra su checklist de control, con carga del nivel de combustible y del kilometraje actual.
 - **Materiales:** grilla con las unidades que llevan equipamiento, más `CENTRAL` y `DESTACAMENTO`. Cada checklist muestra la cantidad que debería haber de cada elemento.
 - **Checklists de control:** cada ítem se marca como `Bien` o `Mal`; al marcar `Mal` se habilita un campo para detallar el problema. Algunos ítems piden un dato escrito (por ejemplo, horas de uso o cantidad de aire de un cilindro). Cada control incluye la fecha en que se realiza.
 - **Agregar unidades:** las grillas y los checklists se generan a partir de `public/js/data.js`, así que para sumar una unidad alcanza con cargar su lista ahí.
 
-> **Importante:** el botón `GUARDAR CONTROL` todavía es una simulación. Los datos cargados en un checklist no se guardan y se pierden al salir o recargar la página.
+> **Importante:** la API ya guarda los controles en la base, pero el botón `GUARDAR CONTROL` de la pantalla todavía es una simulación: no llama a la API, así que lo cargado en un checklist se pierde al salir o recargar la página.
 
 ## 🚒 Funcionalidades a implementar
 
 Lo que está planificado y todavía no está implementado:
 
-- **Guardado de los controles:** registrar cada revisión con su fecha, responsable, resultados y observaciones, para dejar constancia y consultar el historial. Requiere incorporar persistencia (por ejemplo, una base de datos).
+- **Guardado de los controles desde la pantalla:** conectar `GUARDAR CONTROL` con `POST /api/controles` (la API y la base ya lo soportan) y mostrar el historial.
 - **Sector Electricidad:** gestión de tareas sobre las luces de las autobombas y las instalaciones eléctricas del cuartel. Hoy el botón solo muestra un aviso de que está en construcción.
 - **Inventario y stock:** administrar altas, bajas y el estado de herramientas y equipamiento especializado (trauma, rescate en altura, riesgo eléctrico, equipos de respiración autónoma).
 - **Vencimientos y alertas:** seguimiento de VTV, services y otros vencimientos de las unidades, con avisos de lo que requiere atención.
 - **Tareas pendientes:** listado de mantenimientos necesarios y equipos que requieren revisión, generado a partir de los controles con ítems en `Mal`.
-- **Usuarios y permisos:** inicio de sesión real con contraseña y roles (por ejemplo, encargado de sector y administrador).
+- **Pantallas de usuarios y pendientes:** los usuarios, roles y pendientes ya existen en la API, pero todavía no tienen pantalla.
 - **Checklists desde el backend:** servir los checklists desde la API en lugar de cargarlos en el navegador con `data.js`.
 
 ## 🛠️ Tecnologías
@@ -69,6 +71,10 @@ El proyecto utiliza actualmente:
 `Node.js` — entorno de ejecución del backend.
 
 `Express` — framework utilizado para desarrollar el servidor y la API.
+
+`SQLite` (`better-sqlite3`) — base de datos, guardada en un archivo.
+
+`bcryptjs` y `jsonwebtoken` — hash de contraseñas y tokens de sesión.
 
 `HTML` — estructura del frontend.
 
@@ -98,6 +104,7 @@ ms2-2026-g17/
 │   │   ├── eslint-antes.txt
 │   │   ├── eslint-despues.txt
 │   │   └── script.original.js
+│   ├── api.md
 │   ├── calidad.md
 │   ├── decisiones-diseno.md
 │   └── testing.md
@@ -112,13 +119,18 @@ ms2-2026-g17/
 │   └── index.html
 │
 ├── src/
+│   ├── auth/               (login con JWT y permisos por rol)
+│   ├── db/                 (base SQLite: esquema, carga de data.js, repo y crear-admin)
+│   ├── reglas/             (reglas de negocio: reincidentes, mantenimiento, resumen...)
+│   ├── routes/             (rutas /api)
 │   ├── app.js              (app de Express, se testea)
-│   └── server.js           (arranca el servidor)
+│   ├── config.js           (variables de entorno)
+│   ├── validaciones.js
+│   └── server.js           (abre la base y arranca el servidor)
 │
-├── test/
-│   ├── api.test.js
-│   ├── controles.test.js
-│   └── datos.test.js
+├── test/                   (tests de la API, la base, las reglas y el frontend)
+│
+├── datos/                  (base SQLite local; se crea sola y no se sube a git)
 │
 ├── .env.example
 ├── .gitignore
@@ -178,15 +190,36 @@ Actualmente contiene:
 
 `PORT=3000`
 
+`DB_RUTA=datos/bomberos.db` (archivo de la base; una ruta relativa se toma desde la carpeta del proyecto)
+
+`JWT_SECRETO=` (clave para firmar las sesiones; si queda vacía se genera una al iniciar y las sesiones se cierran al reiniciar el servidor)
+
+`ADMIN_USUARIO=admin` y `ADMIN_PASSWORD=` (solo para `npm run crear-admin`)
+
 `SERVICE_CADA_KM=10000` (cada cuantos km va al service una unidad AUTO)
 
 `SERVICE_AVISO_KM=1000` (desde cuantos km antes se avisa que le toca)
 
-Para configurar el entorno local, crear un archivo .env tomando como referencia .env.example.
+Para configurar el entorno local, crear un archivo .env tomando como referencia .env.example. El servidor lo lee solo al iniciar; si una variable también está definida en la terminal, gana la de la terminal.
 
-Ejemplo:
+Para generar un `JWT_SECRETO`:
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
 
-`PORT=3000`
+## 🗄️ Base de datos y primer usuario
+
+La base es un archivo SQLite (`datos/bomberos.db` por defecto). No hay que instalar nada aparte: se crea sola la primera vez que se inicia el servidor y se cargan las unidades y checklists de `public/js/data.js`. Si después se agrega una unidad en `data.js`, se carga en la base al reiniciar el servidor.
+
+La carpeta `datos/` está en `.gitignore`: cada uno tiene su propia base local.
+
+Para entrar hace falta un usuario. El primero tiene que ser un admin, que después crea a los demás desde la API (`POST /api/usuarios`):
+```bash
+ADMIN_PASSWORD='una-clave-larga' npm run crear-admin
+```
+La contraseña tiene que tener al menos 8 caracteres. El usuario es `admin` salvo que se defina `ADMIN_USUARIO`. Si ese usuario ya existe, no se modifica. Mientras no haya ningún admin, el servidor lo avisa al iniciar.
+
+Para empezar de cero, borrar la carpeta `datos/` (se pierden los controles y usuarios cargados).
 
 ## ▶️ Ejecución
 
@@ -218,6 +251,8 @@ npm start
 
 Con el servidor en marcha, se puede probar abriendo http://localhost:3000/api/health en el navegador.
 
+El resto de la API (login, unidades, controles, pendientes, mantenimiento, resumen y usuarios) está documentado en [docs/api.md](docs/api.md). Todas esas rutas, salvo el login, piden el header `Authorization: Bearer <token>`.
+
 ### Errores
 
 Cualquier ruta bajo `/api` que no exista, o un método no admitido (por ejemplo, `POST /api/health`), responde:
@@ -247,7 +282,10 @@ npm run test:coverage
 Qué se prueba:
 
 - `test/api.test.js`: endpoint `/api/health`, rutas inexistentes y archivos estáticos.
-- `test/controles.test.js`: `obtenerControles`, nombres de unidades y validación del login, con casos normales, límite y de error.
+- `test/rutas.test.js`, `test/validaciones.test.js` y los de reglas (`reincidentes`, `mantenimiento`, `trazabilidad`, `resumen`): las rutas de la API y sus reglas.
+- `test/contrato.test.js`: que la base SQLite y el login real cumplan la misma interfaz que los dobles de prueba.
+- `test/db.test.js`: carga de unidades desde `data.js`, admin inicial, tokens vencidos o ajenos, y un recorrido completo de la API con la base real (en memoria, no deja archivos).
+- `test/controles.test.js`: `obtenerControles`, nombres de unidades y nombre del usuario en el encabezado, con casos normales, límite y de error.
 - `test/datos.test.js`: que los checklists de `data.js` estén bien cargados.
 
 Si todo está bien la salida termina con `fail 0`. Los tests marcados como `todo` son problemas detectados en los datos que todavía no corregimos; se muestran pero no hacen fallar la corrida.
@@ -265,6 +303,6 @@ Qué encontramos con ESLint y los tests, y qué cambiamos: [docs/calidad.md](doc
 
 ## 🚧 Estado actual
 
-El proyecto se encuentra en desarrollo. Cuenta con la base técnica en Node.js y Express y con un prototipo funcional del frontend, que todavía no está conectado a una base de datos.
+El proyecto se encuentra en desarrollo. El backend en Node.js y Express tiene base de datos SQLite, login con roles y la API completa de controles. El frontend ya usa el login real, pero los checklists todavía salen de `data.js` y el guardado del control todavía no llama a la API.
 
-Tiene tests automatizados del backend, de la lógica del checklist y de los datos. La interfaz (navegación y pantallas) todavía se prueba a mano.
+Tiene tests automatizados del backend, de la base de datos, de la lógica del checklist y de los datos. La interfaz (navegación y pantallas) todavía se prueba a mano.

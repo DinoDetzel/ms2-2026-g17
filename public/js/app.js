@@ -1,25 +1,66 @@
 // Estado de la aplicación (declarado explícitamente, sin globals implícitos)
-let usuarioActivo = "";
+let usuarioActivo = null; // { id, usuario, nombre, apellido, rol } que devuelve GET /api/auth/yo
 let unidadSeleccionada = "";
 
 // =========================================================
-// 1. INICIO DE SESIÓN
+// 1. INICIO DE SESIÓN (contra la API: POST /api/auth/login)
 // =========================================================
-// Clave nueva: las sesiones viejas (guardadas con nombre y apellido) dejan de valer
-const CLAVE_SESION = "sesionBomberos";
+// En el navegador solo se guarda el token de sesión, nunca la contraseña.
+const CLAVE_TOKEN = "tokenBomberos";
+// Clave de la versión anterior (guardaba el nombre de usuario sin validar): se borra al entrar
+const CLAVE_SESION_VIEJA = "sesionBomberos";
 
-function iniciarSesion(evento) {
+// Llama a la API con el token guardado (si hay) y devuelve { ok, status, cuerpo }
+async function pedirApi(ruta, opciones = {}) {
+    const token = localStorage.getItem(CLAVE_TOKEN);
+    const headers = {};
+    if (opciones.body) headers['Content-Type'] = 'application/json';
+    if (token) headers.Authorization = `Bearer ${token}`;
+
+    const respuesta = await fetch(ruta, { ...opciones, headers });
+    const cuerpo = await respuesta.json().catch(() => null);
+    return { ok: respuesta.ok, status: respuesta.status, cuerpo };
+}
+
+async function iniciarSesion(evento) {
     evento.preventDefault(); // el form no tiene que recargar la pagina
+    const usuario = document.getElementById('usuario-login').value.trim();
     const campoPassword = document.getElementById('password-login');
-    const usuario = validarLogin(document.getElementById('usuario-login').value, campoPassword.value);
-    if (!usuario) {
-        campoPassword.value = '';
-        return alert("Usuario o contraseña incorrectos.");
+    if (!usuario || !campoPassword.value) {
+        return alert("Ingresá usuario y contraseña.");
     }
 
-    usuarioActivo = usuario;
-    localStorage.setItem(CLAVE_SESION, usuarioActivo);
+    const boton = evento.target.querySelector('button[type="submit"]');
+    if (boton) boton.disabled = true;
+    try {
+        const { ok, status, cuerpo } = await pedirApi('/api/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({ usuario, password: campoPassword.value })
+        });
+        if (!ok) {
+            campoPassword.value = '';
+            return alert(status === 401 ? "Usuario o contraseña incorrectos." : (cuerpo?.message || "No se pudo iniciar sesión."));
+        }
+        localStorage.setItem(CLAVE_TOKEN, cuerpo.token);
+        await cargarUsuario();
+    } catch {
+        alert("No se pudo conectar con el servidor.");
+    } finally {
+        if (boton) boton.disabled = false;
+    }
+}
+
+// Pide a la API los datos del usuario del token. Si el token no sirve (vencido,
+// usuario dado de baja) se borra y queda la pantalla de login.
+async function cargarUsuario() {
+    const { ok, cuerpo } = await pedirApi('/api/auth/yo');
+    if (!ok) {
+        localStorage.removeItem(CLAVE_TOKEN);
+        return false;
+    }
+    usuarioActivo = cuerpo;
     ingresarAlSistema();
+    return true;
 }
 
 function ingresarAlSistema() {
@@ -28,9 +69,9 @@ function ingresarAlSistema() {
 
     const display = document.getElementById('user-display-name');
     if (display) {
-        // textContent en vez de innerHTML: el nombre lo escribe el usuario
+        // textContent en vez de innerHTML: nombre y apellido los carga un admin
         const span = document.createElement('span');
-        span.textContent = usuarioActivo;
+        span.textContent = nombreParaMostrar(usuarioActivo);
         display.replaceChildren(span);
     }
 
@@ -39,15 +80,14 @@ function ingresarAlSistema() {
 }
 
 function cerrarSesion() {
-    localStorage.removeItem(CLAVE_SESION);
+    localStorage.removeItem(CLAVE_TOKEN);
     location.reload();
 }
 
 window.addEventListener('load', function() {
-    const guardado = localStorage.getItem(CLAVE_SESION);
-    if (guardado) { 
-        usuarioActivo = guardado; 
-        ingresarAlSistema(); 
+    localStorage.removeItem(CLAVE_SESION_VIEJA);
+    if (localStorage.getItem(CLAVE_TOKEN)) {
+        cargarUsuario().catch(() => alert("No se pudo conectar con el servidor."));
     }
 });
 
