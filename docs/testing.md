@@ -74,6 +74,13 @@ Salida actual de `npm test` (resumen):
 | `nombreParaMostrar` sin nombre ni apellido, o con espacios | Limite | Si faltan datos se muestra el nombre de usuario en vez de un header vacio. |
 | `nombreParaMostrar` con `null` o `undefined` | Error | No tiene que romper la pantalla. |
 | `nombreUnidad` y `etiquetaBoton` | Normal y limite | El titulo cambia segun el sector y las unidades especiales no llevan prefijo. |
+| `buscarUnidadEnApi` encuentra la unidad por sector y clave | Normal | Los ids de la base no son las claves de `data.js`: la pantalla busca la unidad por el nombre del boton. |
+| `U-1` no confunde con `U-10`, ni AUTO 2 con MAT U-2 | Limite | Mismo falso positivo que el `includes` original, ahora contra la lista de la API. |
+| Unidad inexistente o lista vacia devuelve `null` | Error | La pantalla muestra un aviso en lugar de romperse. |
+| `nombreEnBase` es el texto del boton | Normal | La semilla y la pantalla usan la misma funcion, asi no se desincronizan. |
+| `armarControl` con AUTO y MAT completos | Normal | Arma el cuerpo de `POST /api/controles`; MAT no lleva km aunque el campo tenga algo. |
+| Escritura vacia sin `valor`; km `0` valido; observacion recortada | Limite | Casos borde de lo que se escribe en el formulario. |
+| Item sin marcar, `Mal` sin detalle, combustible sin nivel, km vacio o no entero, sin respuestas | Error | Se avisa antes de mandar con el primer problema; igual la que decide es la API. |
 
 ### Datos (`test/datos.test.js`)
 
@@ -144,7 +151,7 @@ Cada regla es una funcion pura en `src/reglas/` (se testea sola) y ademas se pru
 
 ## Limitaciones
 
-- No hay tests de interfaz: `app.js` usa el DOM (`document`, `localStorage`, `alert`) y no se ejecuta en Node. La navegacion, el login y el dibujo del checklist los seguimos probando a mano en `localhost:3000`.
+- No hay tests de interfaz: `app.js` usa el DOM (`document`, `localStorage`, `alert`) y no se ejecuta en Node. La navegacion, el login, el dibujo del checklist y la lectura del formulario al guardar los seguimos probando a mano en `localhost:3000`. Lo que se puede probar sin DOM (buscar la unidad y armar el cuerpo del control) esta en `controles.js`.
 - La cobertura que muestra `npm run test:coverage` (100%) es solo de los archivos que cargan los tests (`src/app.js`, `controles.js`, `data.js`). `app.js` del frontend no aparece en el reporte.
 - El token vencido no esta en el contrato porque depende de como se arme el token; esta en `test/db.test.js`.
 - En los tests bcrypt usa un costo bajo (`rondasHash: 4`) para que corran rapido; el servidor usa el costo normal (10).

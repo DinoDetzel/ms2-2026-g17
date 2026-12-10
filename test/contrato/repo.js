@@ -99,6 +99,26 @@ function probarContratoRepo(nombre, crearRepo) {
                 assert.equal(await repo.buscarControl(ID_INEXISTENTE), null);
             });
 
+            test("un resultado con valor (combustible o escritura) se guarda con estado null", async () => {
+                const [conValor, ...resto] = auto.items;
+                const id = await repo.guardarControl({
+                    ...control(auto, { km: 10 }),
+                    resultados: [
+                        { item_id: conValor.id, valor: "3/4" },
+                        ...resto.map(i => ({ item_id: i.id, estado: "bien", observacion: null }))
+                    ]
+                });
+                const { resultados } = await repo.buscarControl(id);
+                const guardado = resultados.find(r => r.item_id === conValor.id);
+                assert.equal(guardado.valor, "3/4");
+                assert.equal(guardado.estado, null);
+                assert.equal(guardado.observacion, null);
+                const comun = resultados.find(r => r.item_id !== conValor.id);
+                assert.equal(comun.estado, "bien");
+                assert.equal(comun.valor, null);
+                assert.deepEqual(await repo.listarPendientes({}), []);
+            });
+
             test("filtro de fechas: los dias limite se incluyen", async () => {
                 await repo.guardarControl(control(mat, { fecha: "2026-12-01T12:00:00.000Z" }));
                 await repo.guardarControl(control(mat, { fecha: "2026-12-05T12:00:00.000Z" }));

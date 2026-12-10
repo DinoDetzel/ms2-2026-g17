@@ -8,6 +8,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const jwt = require("jsonwebtoken");
+const Database = require("better-sqlite3");
 const request = require("supertest");
 
 const { CONTROLES } = require("../public/js/data");
@@ -68,6 +69,46 @@ describe("Carga de unidades desde public/js/data.js", () => {
             assert.equal(segunda.listarUnidades({}).length, cantidad);
             assert.ok(segunda.buscarUsuario("ana"));
             segunda.cerrar();
+        });
+
+        test("migracion: una base sin resultados.valor se actualiza sin perder lo guardado", () => {
+            const ruta = path.join(carpeta, "vieja.db");
+            const repo = crearRepo(ruta, { rondasHash: 4 });
+            const usuario = repo.crearUsuario({ usuario: "ana", nombre: "Ana", apellido: "Paz", password: "clave-segura-1", rol: "bombero" });
+            const [unidad] = repo.listarUnidades({ sector: "MAT" });
+            const [item] = repo.listarItems(unidad.id);
+            repo.cerrar();
+
+            // Se deja la tabla como estaba antes: estado NOT NULL y sin columna valor
+            const db = new Database(ruta);
+            db.exec(`
+                DROP TABLE resultados;
+                CREATE TABLE resultados (
+                    id INTEGER PRIMARY KEY,
+                    control_id INTEGER NOT NULL REFERENCES controles (id),
+                    item_id INTEGER NOT NULL REFERENCES items (id),
+                    estado TEXT NOT NULL CHECK (estado IN ('bien', 'mal')),
+                    observacion TEXT,
+                    resuelto INTEGER NOT NULL DEFAULT 0,
+                    resuelto_por INTEGER REFERENCES usuarios (id)
+                );
+            `);
+            db.prepare("INSERT INTO controles (unidad_id, usuario_id, fecha) VALUES (?, ?, ?)")
+                .run(unidad.id, usuario.id, "2026-12-01T12:00:00.000Z");
+            db.prepare("INSERT INTO resultados (control_id, item_id, estado, observacion) VALUES (1, ?, 'mal', 'Roto')")
+                .run(item.id);
+            db.close();
+
+            const migrado = crearRepo(ruta, { rondasHash: 4 });
+            const [pendiente] = migrado.listarPendientes({});
+            assert.equal(pendiente.observacion, "Roto");
+            assert.equal(pendiente.valor, null);
+            const id = migrado.guardarControl({
+                unidad_id: unidad.id, usuario_id: usuario.id, fecha: "2026-12-02T12:00:00.000Z",
+                resultados: [{ item_id: item.id, valor: "dato escrito" }]
+            });
+            assert.equal(migrado.buscarControl(id).resultados[0].valor, "dato escrito");
+            migrado.cerrar();
         });
     });
 });
@@ -194,11 +235,18 @@ describe("API con la base real (de punta a punta)", () => {
 
         const control = await request(app).post("/api/controles").set("Authorization", bombero).send({
             unidad_id: unidad.id,
-            resultados: items.map((item, i) => (i === 0
-                ? { item_id: item.id, estado: "mal", observacion: "Falta" }
-                : { item_id: item.id, estado: "bien" }))
+            resultados: items.map((item, i) => {
+                if (item.tipo === "combustible") return { item_id: item.id, valor: "1/2" };
+                if (item.tipo === "escritura") return { item_id: item.id, valor: "dato" };
+                return i === 0
+                    ? { item_id: item.id, estado: "mal", observacion: "Falta" }
+                    : { item_id: item.id, estado: "bien" };
+            })
         });
-        assert.equal(control.status, 201);
+        assert.equal(control.status, 201, control.body.message);
+        const combustible = items.find(i => i.tipo === "combustible");
+        assert.ok(combustible, "La unidad de prueba tiene que tener un item de combustible");
+        assert.equal(control.body.resultados.find(r => r.item_id === combustible.id).valor, "1/2");
         assert.equal(control.body.usuario_id, alta.body.id);
 
         const pendientes = (await request(app).get("/api/pendientes").set("Authorization", bombero)).body;

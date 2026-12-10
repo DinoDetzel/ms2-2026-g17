@@ -3,14 +3,13 @@
 // aparece en la base la proxima vez que arranca el servidor.
 
 const { CONTROLES } = require("../../public/js/data");
-const { etiquetaBoton } = require("../../public/js/controles");
-
-const PREFIJOS = { AUTO: "U-", MAT: "MAT U-" };
+const { nombreEnBase } = require("../../public/js/controles");
 
 // Nombre que se guarda en la base: el mismo texto del boton de la grilla
-// (U-1, MAT U-2, CENTRAL, DESTACAMENTO)
+// (U-1, MAT U-2, CENTRAL, DESTACAMENTO). La pantalla busca la unidad por este
+// nombre, por eso las dos usan la misma funcion de controles.js.
 function nombreDeUnidad(sector, clave) {
-    return etiquetaBoton(clave, PREFIJOS[sector]);
+    return nombreEnBase(sector, clave);
 }
 
 // Convierte un item de data.js ({ cat, item, cant, tipo }) al formato de la tabla items.

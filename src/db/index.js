@@ -9,7 +9,7 @@ const fs = require("fs");
 const path = require("path");
 const Database = require("better-sqlite3");
 const bcrypt = require("bcryptjs");
-const { ESQUEMA } = require("./esquema");
+const { ESQUEMA, migrar } = require("./esquema");
 const { cargarUnidades } = require("./semilla");
 
 const RONDAS_HASH = 10;
@@ -36,6 +36,7 @@ function crearRepo(ruta = ":memory:", { cargarDatos = true, rondasHash = RONDAS_
     db.pragma("foreign_keys = ON");
     if (ruta !== ":memory:") db.pragma("journal_mode = WAL");
     db.exec(ESQUEMA);
+    migrar(db);
     if (cargarDatos) cargarUnidades(db);
 
     const sql = {
@@ -56,8 +57,8 @@ function crearRepo(ruta = ":memory:", { cargarDatos = true, rondasHash = RONDAS_
             VALUES (@unidad_id, @usuario_id, @fecha, @km, @combustible)
         `),
         insertarResultado: db.prepare(`
-            INSERT INTO resultados (control_id, item_id, estado, observacion)
-            VALUES (@control_id, @item_id, @estado, @observacion)
+            INSERT INTO resultados (control_id, item_id, estado, valor, observacion)
+            VALUES (@control_id, @item_id, @estado, @valor, @observacion)
         `),
         // Los filtros opcionales van como NULL: "? IS NULL OR ..." los ignora.
         // substr(fecha, 1, 10) es el dia (AAAA-MM-DD), asi los dias limite se incluyen.
@@ -70,18 +71,18 @@ function crearRepo(ruta = ":memory:", { cargarDatos = true, rondasHash = RONDAS_
         `),
         control: db.prepare("SELECT id, unidad_id, usuario_id, fecha, km, combustible FROM controles WHERE id = ?"),
         resultadosDeControl: db.prepare(`
-            SELECT id, control_id, item_id, estado, observacion, resuelto, resuelto_por
+            SELECT id, control_id, item_id, estado, valor, observacion, resuelto, resuelto_por
             FROM resultados WHERE control_id = ? ORDER BY id
         `),
         pendientes: db.prepare(`
-            SELECT r.id, r.control_id, r.item_id, r.estado, r.observacion, r.resuelto, r.resuelto_por, c.unidad_id
+            SELECT r.id, r.control_id, r.item_id, r.estado, r.valor, r.observacion, r.resuelto, r.resuelto_por, c.unidad_id
             FROM resultados r JOIN controles c ON c.id = r.control_id
             WHERE r.estado = 'mal' AND r.resuelto = 0
               AND (@unidad IS NULL OR c.unidad_id = @unidad)
             ORDER BY r.id
         `),
         resultado: db.prepare(`
-            SELECT id, control_id, item_id, estado, observacion, resuelto, resuelto_por
+            SELECT id, control_id, item_id, estado, valor, observacion, resuelto, resuelto_por
             FROM resultados WHERE id = ?
         `),
         resolver: db.prepare("UPDATE resultados SET resuelto = 1, resuelto_por = ? WHERE id = ?"),
@@ -100,7 +101,7 @@ function crearRepo(ruta = ":memory:", { cargarDatos = true, rondasHash = RONDAS_
     const guardarControlEnTransaccion = db.transaction(({ resultados, ...control }) => {
         const controlId = Number(sql.insertarControl.run(control).lastInsertRowid);
         for (const r of resultados) {
-            sql.insertarResultado.run({ control_id: controlId, observacion: null, ...r });
+            sql.insertarResultado.run({ control_id: controlId, estado: null, valor: null, observacion: null, ...r });
         }
         return controlId;
     });

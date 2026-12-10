@@ -47,22 +47,21 @@ Lo que se puede usar hoy al ejecutar el proyecto en `http://localhost:3000`:
 - **Menú de sectores:** acceso a `Materiales`, `Automotores` y `Electricidad`, junto con los datos de los encargados de cada sector.
 - **Automotores:** grilla con las 14 unidades del cuartel. Al elegir una se muestra su checklist de control, con carga del nivel de combustible y del kilometraje actual.
 - **Materiales:** grilla con las unidades que llevan equipamiento, más `CENTRAL` y `DESTACAMENTO`. Cada checklist muestra la cantidad que debería haber de cada elemento.
-- **Checklists de control:** cada ítem se marca como `Bien` o `Mal`; al marcar `Mal` se habilita un campo para detallar el problema. Algunos ítems piden un dato escrito (por ejemplo, horas de uso o cantidad de aire de un cilindro). Cada control incluye la fecha en que se realiza.
-- **Agregar unidades:** las grillas y los checklists se generan a partir de `public/js/data.js`, así que para sumar una unidad alcanza con cargar su lista ahí.
-
-> **Importante:** la API ya guarda los controles en la base, pero el botón `GUARDAR CONTROL` de la pantalla todavía es una simulación: no llama a la API, así que lo cargado en un checklist se pierde al salir o recargar la página.
+- **Checklists de control:** los ítems de cada unidad se piden a la API. Cada ítem se marca como `Bien` o `Mal`; al marcar `Mal` se habilita un campo para detallar el problema. Algunos ítems piden un dato escrito (por ejemplo, horas de uso o cantidad de aire de un cilindro).
+- **Guardar el control:** `GUARDAR CONTROL` revisa que no falte nada (ítems sin marcar, `Mal` sin detalle, nivel de combustible y kilometraje en Automotores) y lo manda a `POST /api/controles`. La fecha y el usuario los pone el servidor. Si la sesión venció, vuelve al login.
+- **Agregar unidades:** las grillas y los checklists se generan a partir de `public/js/data.js` (la base carga desde ahí las unidades que falten al iniciar el servidor), así que para sumar una unidad alcanza con cargar su lista ahí.
 
 ## 🚒 Funcionalidades a implementar
 
 Lo que está planificado y todavía no está implementado:
 
-- **Guardado de los controles desde la pantalla:** conectar `GUARDAR CONTROL` con `POST /api/controles` (la API y la base ya lo soportan) y mostrar el historial.
+- **Historial de controles en pantalla:** la API ya permite consultarlos (`GET /api/controles`), pero todavía no hay pantalla para verlos.
 - **Sector Electricidad:** gestión de tareas sobre las luces de las autobombas y las instalaciones eléctricas del cuartel. Hoy el botón solo muestra un aviso de que está en construcción.
 - **Inventario y stock:** administrar altas, bajas y el estado de herramientas y equipamiento especializado (trauma, rescate en altura, riesgo eléctrico, equipos de respiración autónoma).
 - **Vencimientos y alertas:** seguimiento de VTV, services y otros vencimientos de las unidades, con avisos de lo que requiere atención.
 - **Tareas pendientes:** listado de mantenimientos necesarios y equipos que requieren revisión, generado a partir de los controles con ítems en `Mal`.
 - **Pantallas de usuarios y pendientes:** los usuarios, roles y pendientes ya existen en la API, pero todavía no tienen pantalla.
-- **Checklists desde el backend:** servir los checklists desde la API en lugar de cargarlos en el navegador con `data.js`.
+- **Grillas desde el backend:** los botones de las grillas todavía salen de `data.js`; los checklists ya se piden a la API.
 
 ## 🛠️ Tecnologías
 
@@ -303,6 +302,6 @@ Qué encontramos con ESLint y los tests, y qué cambiamos: [docs/calidad.md](doc
 
 ## 🚧 Estado actual
 
-El proyecto se encuentra en desarrollo. El backend en Node.js y Express tiene base de datos SQLite, login con roles y la API completa de controles. El frontend ya usa el login real, pero los checklists todavía salen de `data.js` y el guardado del control todavía no llama a la API.
+El proyecto se encuentra en desarrollo. El backend en Node.js y Express tiene base de datos SQLite, login con roles y la API completa de controles. El frontend ya usa el login real, pide los checklists a la API y guarda los controles en la base.
 
 Tiene tests automatizados del backend, de la base de datos, de la lógica del checklist y de los datos. La interfaz (navegación y pantallas) todavía se prueba a mano.
