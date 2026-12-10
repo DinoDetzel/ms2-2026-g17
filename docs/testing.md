@@ -94,7 +94,7 @@ Revisan los checklists de `public/js/data.js`. Como para agregar una unidad alca
 
 ### Contrato del repo y del auth (`test/contrato/`, `test/contrato.test.js`)
 
-Los tests de rutas usan dobles en memoria. Si el doble se comporta distinto que la base real, los tests pasan igual y no prueban nada. Por eso la interfaz de `docs/api.md` tiene su propia bateria de tests que corre contra **cualquier** implementacion: hoy contra los dobles y, cuando este, contra SQLite y el auth real con la misma linea.
+Los tests de rutas usan dobles en memoria. Si el doble se comporta distinto que la base real, los tests pasan igual y no prueban nada. Por eso la interfaz de `docs/api.md` tiene su propia bateria de tests que corre contra **cualquier** implementacion: los dobles y tambien el repo SQLite (`src/db`) y el auth real (`src/auth`).
 
 | Caso | Tipo | Por que |
 |------|------|---------|
@@ -105,6 +105,20 @@ Los tests de rutas usan dobles en memoria. Si el doble se comporta distinto que 
 | La contrasena no aparece en ningun campo del usuario | Error | Encontro que el doble devolvia la contrasena dentro del usuario (`_password`). Se corrigio. |
 | Login con usuario dado de baja -> `null` | Error | Un bombero dado de baja no tiene que poder entrar. |
 | Token inventado o sin `Bearer` -> 401; rol que no alcanza -> 403 | Error | Son las dos barreras de seguridad de todas las rutas. |
+
+### Base de datos y auth real (`test/db.test.js`)
+
+Lo que el contrato no cubre. Usan SQLite en memoria (`crearRepo(":memory:")`), asi que no dejan archivos.
+
+| Caso | Tipo | Por que |
+|------|------|---------|
+| Se cargan todas las unidades de `data.js` con sus items en el mismo orden | Normal | `data.js` es la unica fuente de los checklists; si se pierde un item, nadie lo controla. |
+| Al reabrir la base no se duplican las unidades y lo guardado sigue | Limite | La carga corre cada vez que arranca el servidor. |
+| Usuario repetido o control con un item inexistente -> la base lo rechaza y no guarda nada | Error | La base tiene que protegerse sola, aunque falle la validacion de la API. |
+| Admin inicial: sin contrasena, con una corta o si ya existe -> no se crea | Error | El admin no se puede pisar ni quedar con una clave debil. |
+| Token firmado con otro secreto o vencido -> 401 | Error | Un token fabricado o viejo no puede servir. |
+| Usuario dado de baja despues de entrar -> su token deja de servir | Error | La baja tiene que valer en el momento. |
+| Recorrido completo de la API con la base real | Normal | Admin crea un bombero, el bombero carga un control, el admin resuelve el pendiente y la trazabilidad dice quien hizo cada cosa. |
 
 ### Reglas de negocio (`test/reincidentes.test.js`, `mantenimiento.test.js`, `trazabilidad.test.js`, `resumen.test.js`)
 
@@ -132,5 +146,5 @@ Cada regla es una funcion pura en `src/reglas/` (se testea sola) y ademas se pru
 
 - No hay tests de interfaz: `app.js` usa el DOM (`document`, `localStorage`, `alert`) y no se ejecuta en Node. La navegacion, el login y el dibujo del checklist los seguimos probando a mano en `localhost:3000`.
 - La cobertura que muestra `npm run test:coverage` (100%) es solo de los archivos que cargan los tests (`src/app.js`, `controles.js`, `data.js`). `app.js` del frontend no aparece en el reporte.
-- Todavia no hay base de datos: los tests de contrato corren solo contra los dobles. Cuando este `src/db` hay que agregar su linea en `test/contrato.test.js`.
-- El token vencido no esta en el contrato porque depende de como se arme el token; va en los tests del auth real.
+- El token vencido no esta en el contrato porque depende de como se arme el token; esta en `test/db.test.js`.
+- En los tests bcrypt usa un costo bajo (`rondasHash: 4`) para que corran rapido; el servidor usa el costo normal (10).
