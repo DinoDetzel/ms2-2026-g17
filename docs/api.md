@@ -47,15 +47,19 @@ Si el usuario no existe o la contrasena esta mal, la respuesta es la misma (401,
   "combustible": "3/4",
   "resultados": [
     { "item_id": 10, "estado": "bien" },
-    { "item_id": 11, "estado": "mal", "observacion": "Freno de mano flojo" }
+    { "item_id": 11, "estado": "mal", "observacion": "Freno de mano flojo" },
+    { "item_id": 12, "valor": "3/4" }
   ]
 }
 ```
 
 Reglas:
 - `km` obligatorio en unidades `AUTO`: entero >= 0 y no menor que el del ultimo control de esa unidad (igual se acepta). Las unidades `MAT` no llevan km.
-- `combustible` (opcional, solo `AUTO`): `VACIO`, `1/4`, `1/2`, `3/4`, `LLENO`.
-- `estado`: `bien` o `mal`. Si es `mal`, la `observacion` es obligatoria.
+- `combustible` (opcional, solo `AUTO`): `VACIO`, `1/4`, `1/2`, `3/4`, `LLENO`. Es el nivel del control en general; el de cada item de combustible va en su `valor`.
+- Items comunes (`tipo` vacio): `estado` `bien` o `mal`. Si es `mal`, la `observacion` es obligatoria. No llevan `valor`.
+- Items con `tipo: "combustible"`: no llevan `estado`, llevan `valor` con el nivel (`VACIO`, `1/4`, `1/2`, `3/4`, `LLENO`), obligatorio.
+- Items con `tipo: "escritura"`: no llevan `estado`, llevan `valor` con el dato escrito (opcional, hasta 200 caracteres; vacio se guarda como `null`).
+- Los items con `valor` se guardan con `estado: null` y nunca generan pendientes. La `observacion` es opcional en ellos.
 - Tienen que venir **todos** los items de la unidad, sin repetir y sin items de otra unidad.
 - El usuario sale del token y la fecha la pone el servidor: si la pantalla los manda, se ignoran.
 
@@ -64,7 +68,7 @@ Respuesta `201`: el control guardado (mismo formato que `GET /api/controles/:id`
 | Metodo | Ruta | Respuesta |
 |--------|------|-----------|
 | GET | `/api/controles?unidad=1&desde=2026-12-01&hasta=2026-12-08` | `[{ id, unidad_id, usuario_id, fecha, km, combustible }]` |
-| GET | `/api/controles/:id` | `{ id, unidad_id, usuario_id, fecha, km, combustible, resultados: [{ id, control_id, item_id, estado, observacion, resuelto, resuelto_por }] }` |
+| GET | `/api/controles/:id` | `{ id, unidad_id, usuario_id, fecha, km, combustible, resultados: [{ id, control_id, item_id, estado, valor, observacion, resuelto, resuelto_por }] }` |
 
 Filtros opcionales. Fechas en formato `AAAA-MM-DD`, los dias limite se incluyen. `desde` posterior a `hasta` -> 400.
 
@@ -147,12 +151,12 @@ Los prioritarios vienen primero (los de racha mas larga arriba); el resto mantie
 
 ## Interfaz interna: lo que la API espera de `src/db` y `src/auth` (parte [1])
 
-`crearApp({ repo, auth })` en `src/app.js` recibe estos dos objetos. Las funciones pueden ser sincronicas (better-sqlite3) o devolver promesas: las rutas usan `await` en todas.
+`crearApp({ repo, auth })` en `src/app.js` recibe estos dos objetos. Las implementaciones reales son `crearRepo(ruta)` en `src/db` (SQLite con better-sqlite3) y `crearAuth(repo, { secreto })` en `src/auth` (bcryptjs + JWT); `src/server.js` las arma y se las pasa. Las funciones pueden ser sincronicas (better-sqlite3) o devolver promesas: las rutas usan `await` en todas.
 En los tests de rutas se usan dobles con esta misma forma: `test/dobles/repoEnMemoria.js` y `test/dobles/authFalso.js`.
 
 Los endpoints de reincidentes, mantenimiento, trazabilidad y resumen **no agregan funciones**: usan solo las de abajo.
 
-**Tests de contrato:** `test/contrato/repo.js` y `test/contrato/auth.js` prueban esta interfaz sin importar la implementacion. Hoy corren contra los dobles (`test/contrato.test.js`). Para probar el repo y el auth reales alcanza con agregar una linea en ese archivo:
+**Tests de contrato:** `test/contrato/repo.js` y `test/contrato/auth.js` prueban esta interfaz sin importar la implementacion. Corren contra los dobles y contra el repo y el auth reales (`test/contrato.test.js`). Para probar otra implementacion alcanza con agregar una linea en ese archivo:
 
 ```js
 probarContratoRepo("SQLite en memoria", () => crearRepo(":memory:"));

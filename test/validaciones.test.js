@@ -64,6 +64,41 @@ describe("validarResultado", () => {
     });
 });
 
+describe("validarResultado: items de combustible y escritura", () => {
+    const COMBUSTIBLE = { id: 1, tipo: "combustible" };
+    const ESCRITURA = { id: 1, tipo: "escritura" };
+
+    test("combustible: un nivel valido no tiene errores", () => {
+        assert.equal(v.validarResultado({ item_id: 1, valor: "3/4" }, COMBUSTIBLE), null);
+    });
+
+    test("combustible: sin nivel o con uno inventado -> error", () => {
+        assert.match(v.validarResultado({ item_id: 1 }, COMBUSTIBLE), /combustible/);
+        assert.match(v.validarResultado({ item_id: 1, valor: "medio" }, COMBUSTIBLE), /combustible/);
+    });
+
+    test("escritura: con texto o vacio no tiene errores", () => {
+        assert.equal(v.validarResultado({ item_id: 1, valor: "Cilindro 1234" }, ESCRITURA), null);
+        assert.equal(v.validarResultado({ item_id: 1 }, ESCRITURA), null);
+        assert.equal(v.validarResultado({ item_id: 1, valor: null }, ESCRITURA), null);
+    });
+
+    test("escritura: limite de largo", () => {
+        const max = v.LARGO_MAXIMO_VALOR;
+        assert.equal(v.validarResultado({ item_id: 1, valor: "x".repeat(max) }, ESCRITURA), null);
+        assert.match(v.validarResultado({ item_id: 1, valor: "x".repeat(max + 1) }, ESCRITURA), /caracteres/);
+        assert.match(v.validarResultado({ item_id: 1, valor: 1234 }, ESCRITURA), /texto/);
+    });
+
+    test("un item con valor no se marca bien o mal", () => {
+        assert.match(v.validarResultado({ item_id: 1, estado: "bien", valor: "3/4" }, COMBUSTIBLE), /no se marca bien o mal/);
+    });
+
+    test("un item comun no lleva valor", () => {
+        assert.match(v.validarResultado({ item_id: 1, estado: "bien", valor: "algo" }, { id: 1, tipo: null }), /no lleva valor/);
+    });
+});
+
 describe("validarControl", () => {
     const contexto = { unidad: UNIDAD_AUTO, items: ITEMS, kmAnterior: 900 };
 
@@ -101,6 +136,14 @@ describe("validarControl", () => {
     test("unidad de materiales: no pide km", () => {
         const control = controlValido({ km: undefined, combustible: undefined });
         assert.equal(v.validarControl(control, { unidad: UNIDAD_MAT, items: ITEMS, kmAnterior: null }), null);
+    });
+
+    test("usa el tipo de cada item de la unidad: combustible con valor y comunes con estado", () => {
+        const items = [{ id: 10 }, { id: 11, tipo: "combustible" }];
+        const ok = controlValido({ resultados: [{ item_id: 10, estado: "bien" }, { item_id: 11, valor: "LLENO" }] });
+        assert.equal(v.validarControl(ok, { ...contexto, items }), null);
+        const mal = controlValido({ resultados: [{ item_id: 10, estado: "bien" }, { item_id: 11, estado: "bien" }] });
+        assert.match(v.validarControl(mal, { ...contexto, items }), /no se marca bien o mal/);
     });
 
     test("unidad de materiales con km -> error", () => {

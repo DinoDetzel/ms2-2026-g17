@@ -27,12 +27,72 @@ function nombreUnidad(sector, id) {
     return sector === "AUTO" ? "UNIDAD " + id : "MAT U-" + id;
 }
 
-// Devuelve el nombre completo en mayusculas o null si falta algun dato
-function armarUsuario(nombre, apellido) {
-    const nom = (nombre ?? "").trim();
-    const ape = (apellido ?? "").trim();
-    if (!nom || !ape) return null;
-    return (nom + " " + ape).replace(/\s+/g, " ").toUpperCase();
+// Prefijo del boton de cada sector. El texto del boton es tambien el nombre con el
+// que la unidad se guarda en la base (src/db/semilla.js usa esta misma funcion).
+const PREFIJOS_SECTOR = { AUTO: "U-", MAT: "MAT U-" };
+
+function nombreEnBase(sector, id) {
+    return etiquetaBoton(id, PREFIJOS_SECTOR[sector] ?? "");
+}
+
+// Busca en la lista de GET /api/unidades la unidad de un boton de la grilla
+// (sector + clave de data.js). Devuelve la unidad ({ id, sector, nombre }) o null.
+function buscarUnidadEnApi(unidades, sector, id) {
+    const nombre = nombreEnBase(sector, id);
+    return (unidades || []).find(u => u.sector === sector && u.nombre === nombre) ?? null;
+}
+
+// Arma el cuerpo de POST /api/controles con lo que se cargo en pantalla.
+//   unidad: { id, sector } de la API
+//   items: los de GET /api/unidades/:id/items
+//   respuestas: item_id -> { estado, observacion, valor } leidos del formulario
+//   kmTexto: lo escrito en el campo de km (solo se usa en AUTO)
+// Devuelve { cuerpo } o { error } con un mensaje para mostrar. Revisa lo mismo que
+// la API para avisar antes de mandar, pero la que decide es la API.
+function armarControl(unidad, items, respuestas, kmTexto) {
+    const resultados = [];
+    let nivelCombustible = null;
+
+    for (const item of items) {
+        const r = (respuestas && respuestas[item.id]) || {};
+        const observacion = typeof r.observacion === "string" ? r.observacion.trim() : "";
+        const valor = typeof r.valor === "string" ? r.valor.trim() : "";
+
+        if (item.tipo === "combustible") {
+            if (!valor) return { error: `Falta elegir el nivel de "${item.descripcion}".` };
+            nivelCombustible = nivelCombustible ?? valor;
+            resultados.push({ item_id: item.id, valor });
+        } else if (item.tipo === "escritura") {
+            resultados.push(valor ? { item_id: item.id, valor } : { item_id: item.id });
+        } else if (r.estado === "bien") {
+            resultados.push({ item_id: item.id, estado: "bien" });
+        } else if (r.estado === "mal") {
+            if (!observacion) return { error: `"${item.descripcion}" está marcado Mal: detallá el problema.` };
+            resultados.push({ item_id: item.id, estado: "mal", observacion });
+        } else {
+            return { error: `Falta marcar "${item.descripcion}" (${item.categoria}).` };
+        }
+    }
+
+    const cuerpo = { unidad_id: unidad.id, resultados };
+    if (unidad.sector === "AUTO") {
+        const km = String(kmTexto ?? "").trim();
+        if (!/^\d+$/.test(km)) return { error: "Ingresá el kilometraje actual (solo números)." };
+        cuerpo.km = Number(km);
+        if (nivelCombustible) cuerpo.combustible = nivelCombustible;
+    }
+    return { cuerpo };
+}
+
+// Texto del header con el usuario logueado (lo que devuelve GET /api/auth/yo).
+// Si faltan nombre y apellido se muestra el nombre de usuario.
+function nombreParaMostrar(usuario) {
+    if (!usuario) return "";
+    const completo = [usuario.nombre, usuario.apellido]
+        .map(parte => (typeof parte === "string" ? parte.trim() : ""))
+        .filter(Boolean)
+        .join(" ");
+    return completo || usuario.usuario || "";
 }
 
 if (typeof module !== "undefined" && module.exports) {
@@ -41,6 +101,9 @@ if (typeof module !== "undefined" && module.exports) {
         esUnidadEspecial,
         etiquetaBoton,
         nombreUnidad,
-        armarUsuario
+        nombreParaMostrar,
+        nombreEnBase,
+        buscarUnidadEnApi,
+        armarControl
     };
 }

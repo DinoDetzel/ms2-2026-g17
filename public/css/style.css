@@ -167,3 +167,5 @@ h2 { font-size: 24px; font-weight: 800; margin-bottom: 30px; border-left: 5px so
 .cantidad-material { color: #ff7a00; font-weight: bold; margin-left: 10px; font-size: 0.95em; }
 
 @media (max-width: 768px) { .grid-unidades { grid-template-columns: repeat(2, 1fr); } }
+/* Mensaje mientras carga el checklist o si no se pudo cargar */
+.mensaje-checklist { text-align: center; opacity: .7; padding: 20px; }
