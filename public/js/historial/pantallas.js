@@ -3,19 +3,21 @@
 // Navegacion por hash: #inicio, #historial, #pendientes, #control/12
 
 /* global CONTROLES, crearClienteApi, crearApiFalsa, rangoRapido, validarRango, formatearFecha, puedeResolver,
-   agruparPendientes, haceCuanto, textoRacha, nombrePersona, unirConItems, agruparPorCategoria */
+   agruparPendientes, haceCuanto, textoRacha, nombrePersona, unirConItems, agruparPorCategoria,
+   leerToken, borrarToken */
 
 const parametros = new URLSearchParams(location.search);
 
-// Etapa 1: datos de mentira. Con historial.html?api=real usa el backend de verdad
-// (el token lo guarda la pantalla de login de la parte [3] en localStorage "token").
+// Etapa 1: datos de mentira. Con historial.html?api=real usa el backend de verdad.
+// El token lo guarda el login de index.html con api.js: se lee con leerToken()
+// para usar la misma clave que el resto del sistema.
 const USAR_API_REAL = parametros.get("api") === "real";
 
 const api = USAR_API_REAL
     ? crearClienteApi({
-        obtenerToken: () => localStorage.getItem("token"),
+        obtenerToken: () => leerToken(),
         alNoAutorizado: () => {
-            localStorage.removeItem("token");
+            borrarToken();
             location.href = "index.html";
         }
     })
