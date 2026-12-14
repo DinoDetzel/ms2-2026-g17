@@ -24,11 +24,11 @@ Salida del primer analisis: `docs/evidencia/eslint-antes.txt`
 | Problema | Archivo | Que hicimos |
 |----------|---------|-------------|
 | `sectorActivo` se asignaba y nunca se leia | `public/js/app.js` | Se elimino. Era estado que quedo del codigo viejo. |
-| `mostrarCantidad` declarada con `let` sin reasignarse | `public/js/app.js` | Paso a `const`. |
+| `mostrarCantidad` declarada con `let` sin reasignarse | `public/js/app.js` | Paso a `const`. Mas adelante, al reemplazar `innerHTML` por `createElement` (punto 4), esa parte de `renderizarChecklist` se reescribio y la variable dejo de existir: hoy la cantidad se agrega en `crearItemComun` (`public/js/pantallas/control.js`). |
 
 Despues de los cambios `npm run lint` no da errores (`docs/evidencia/eslint-despues.txt`).
 
-En la configuracion tuvimos que declarar como usadas las funciones que se llaman desde `onclick` en `index.html` (`iniciarSesion`, `volverAlMenu`, etc.), porque ESLint solo mira los `.js` y las marcaba como no usadas.
+En la configuracion tuvimos que declarar como usadas las funciones que se llamaban desde `onclick` en `index.html` (`iniciarSesion`, `volverAlMenu`, etc.), porque ESLint solo mira los `.js` y las marcaba como no usadas. Al separar `app.js` en modulos (punto 7), `index.html` dejo de usar `onclick`: los eventos se conectan desde JavaScript. Como los scripts se cargan con `<script>` y comparten el espacio global, cada archivo declara con `/* global ... */` lo que usa de otros archivos y con `/* exported ... */` lo que define para los demas; asi ESLint no los marca como no definidos o no usados.
 
 ### 2. Servidor dificil de testear y ruta relativa
 
@@ -69,14 +69,32 @@ El login del navegador era provisorio y la sesion era solo el nombre guardado en
 - En cada pedido el servidor vuelve a leer el usuario de la base: si un admin lo da de baja o le cambia el rol, vale en el momento, sin esperar a que el token se venza.
 - El repo y el auth reales pasan los mismos tests de contrato que los dobles (`test/contrato.test.js`).
 
+### 7. app.js separado en modulos
+
+`public/js/app.js` habia crecido a 383 lineas con todas las pantallas juntas (login, menu, grilla, checklist y guardado) y estado global compartido. Lo separamos por responsabilidad (SRP):
+
+- `public/js/pantallas/`: `login.js`, `menu.js`, `control.js` y `usuarios.js`. Cada pantalla deja visible un solo objeto (`pantallaControl`, etc.) y lo demas queda privado adentro.
+- `public/js/app.js`: solo arranca y conecta las pantallas. Cada una recibe por parametro lo que necesita (la API, que hacer al volver) en vez de leer variables globales.
+- `public/js/dom.js`: ayudas para dibujar (`crearElemento` con `textContent`, avisos).
+- La logica sin DOM sigue aparte y con tests: `controles.js` (ahora tambien el progreso del checklist), `roles.js` y `api.js`.
+
+Ademas, los `alert` se reemplazaron por avisos en pantalla que no traban la pagina, y el checklist usa un solo listener para todos los items (delegacion de eventos) en vez de uno por item.
+
+### 8. Token de sesion guardado con dos nombres
+
+El login guardaba el token en `localStorage` como `tokenBomberos` y la pantalla de historial lo buscaba como `token`: con la API real, el historial no encontraba la sesion y mandaba de vuelta al login. Ahora el token se guarda y se lee solo desde `public/js/api.js` (`leerToken`, `guardarToken`, `borrarToken`) y lo usan todas las pantallas. Hay un test que falla si otro archivo de `public/js` vuelve a usar `localStorage` (`test/sesion.test.js`).
+
+### 9. Estilos que se pisaban
+
+El logo de la barra superior (un emoji) se veia muy chico. La regla `.marca span`, pensada para el subtitulo, tambien alcanzaba al logo porque es un `<span>` dentro de `.marca`, y por ser mas especifica le pisaba el tamaño. Se cambio el selector a `.marca-texto span`, que solo alcanza al texto.
+
 ## Verificacion
 
-- `npm run check`: lint sin errores y 31 tests pasando (2 `todo`).
-- Probado a mano en `localhost:3000`: login, grilla de materiales (13 botones), checklist de MAT U-2 (118 items), unidad 3 de automotores con sus dos controles de combustible, y que el nombre con HTML se muestra como texto.
+- `npm run check`: lint sin errores y 340 tests pasando (2 `todo`).
+- Probado a mano en `localhost:3000`, en celular y en PC: login, grilla de materiales (13 botones), checklist de MAT U-2 (118 items), unidad 3 de automotores con sus dos controles de combustible, barra de progreso y `Ver que falta`, guardado de un control con un item en `Mal`, `Control operativo` con cada rol, alta, cambio de rol y baja de usuarios, y que el nombre con HTML se muestra como texto.
 
 ## Pendientes
 
 - Corregir los datos repetidos y las categorias con espacios que encontraron los tests (ver `docs/testing.md`).
-- `setFuel` recibe el valor del combustible pero no lo guarda en ningun lado; cuando haya guardado real hay que conectarlo.
 - `CONTROLES` sigue siendo global en el navegador y depende del orden de los `<script>`. Hay un test que controla ese orden.
 - No hay tests de interfaz.

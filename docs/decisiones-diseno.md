@@ -4,7 +4,8 @@ Grupo 17 · Proyecto: Sistema interno de Bomberos (control de unidades y materia
 
 ## 1. Código analizado
 
-- Después (código actual): `public/js/app.js` → `seleccionarUnidad`, `obtenerControles`, `renderizarChecklist` y `generarGrilla`; `public/js/data.js` → objeto `CONTROLES`.
+- Después (código del Taller II): `public/js/app.js` → `seleccionarUnidad`, `obtenerControles`, `renderizarChecklist` y `generarGrilla`; `public/js/data.js` → objeto `CONTROLES`.
+- Ubicación actual: `obtenerControles` está en `public/js/controles.js` y `seleccionarUnidad`, `renderizarChecklist` y `generarGrilla` en `public/js/pantallas/control.js`, porque después `app.js` se separó en módulos (ver `docs/calidad.md`, puntos 3 y 7).
 - Antes (código original): `docs/evidencia/script.original.js`, función `seleccionarUnidad`, líneas 233-267 (copia sin modificar de la versión previa del proyecto).
 - Qué hace: al tocar una unidad, la app busca su lista de controles y arma el checklist en pantalla.
 - Aclaración sobre los datos: `public/js/data.js` contiene datos de ejemplo reducidos (una lista base por sector, más `CENTRAL` y `DESTACAMENTO`). Las listas completas del sistema original se incorporarán en una próxima etapa; no afecta al análisis porque la estructura de `CONTROLES` es la misma.
@@ -105,3 +106,4 @@ renderizarChecklist(listaItems, cont, tipo);
   - `CONTROLES` sigue siendo una variable global y depende del orden de carga de los scripts (`public/js/data.js` antes que `public/js/app.js`).
   - Los datos están en JavaScript y se cargan siempre; a mayor tamaño convendría pasarlos a JSON.
   - Resuelto en Taller III: `renderizarChecklist` ya no usa `innerHTML +=`; arma los elementos con `createElement` y los inserta una sola vez. Detalle en `docs/calidad.md`.
+  - Actualización: los tests automáticos que faltaban se agregaron en el Taller III (`test/controles.test.js` y `test/datos.test.js`, ver `docs/testing.md`).
