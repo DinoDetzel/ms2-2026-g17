@@ -184,7 +184,8 @@ main { padding: var(--espacio); max-width: 960px; margin: 0 auto; }
 }
 .btn-unidad.activa { background: var(--rojo); border-color: var(--rojo); color: #fff; }
 
-.checklist { margin-top: 20px; padding-bottom: 40px; scroll-margin-top: 80px; }
+.checklist { margin-top: 20px; padding-bottom: 170px; scroll-margin-top: 80px; }
+.item { scroll-margin-top: 80px; scroll-margin-bottom: 180px; }
 .dato-control { font-size: 14px; color: var(--texto-suave); margin-bottom: 12px; }
 .mensaje-checklist { text-align: center; color: var(--texto-suave); padding: 24px; }
 
@@ -227,7 +228,23 @@ main { padding: var(--espacio); max-width: 960px; margin: 0 auto; }
 .nivel[aria-pressed="true"] { background: var(--naranja); border-color: var(--naranja); color: #000; }
 .item-combustible:has(.nivel[aria-pressed="true"]) { border-left-color: var(--naranja); }
 
-.boton-guardar { background: var(--verde); color: #fff; margin-top: 24px; }
+.item.falta { border-color: var(--amarillo); border-left-color: var(--amarillo); }
+.motivo-falta { color: var(--amarillo); font-size: 13px; font-weight: 700; margin-top: 8px; }
+
+.pie-control {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    padding: 12px var(--espacio) calc(12px + env(safe-area-inset-bottom));
+    background: var(--fondo);
+    border-top: 1px solid var(--borde);
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, .6);
+}
+.progreso-info { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 14px; }
+.barra-progreso { height: 10px; background: var(--superficie-2); border-radius: 999px; overflow: hidden; margin: 6px 0 10px; }
+.relleno-progreso { height: 100%; width: 0; background: var(--naranja); transition: width .2s; }
+.boton-guardar { background: var(--verde); color: #fff; }
+.boton-guardar:disabled { opacity: 1; background: var(--superficie-2); color: var(--texto-suave); border: 1px solid var(--borde); }
+.pie-control:has(.boton-guardar:disabled) .relleno-progreso { background: var(--naranja); }
+.pie-control:has(.boton-guardar:not(:disabled)) .relleno-progreso { background: var(--verde); }
 
 /* ===================== AVISOS ===================== */
 .aviso {
@@ -239,12 +256,14 @@ main { padding: var(--espacio); max-width: 960px; margin: 0 auto; }
 }
 .aviso-ok { border-color: var(--verde); }
 .aviso-error { border-color: var(--rojo); color: #ffb3b3; }
+body:has(.pie-control:not([hidden])) .aviso { bottom: 180px; }
 
 /* ===================== TABLET Y PC ===================== */
 @media (min-width: 600px) {
     .sectores { grid-template-columns: repeat(3, 1fr); }
     .encargados { grid-template-columns: repeat(3, 1fr); }
     .grilla-unidades { grid-template-columns: repeat(5, 1fr); }
+    .pie-control { padding-left: max(var(--espacio), calc((100% - 928px) / 2)); padding-right: max(var(--espacio), calc((100% - 928px) / 2)); }
 }
 
 @media (min-width: 960px) {

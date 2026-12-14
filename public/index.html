@@ -9,6 +9,7 @@
 </head>
 <body>
 
+    <!-- ===================== LOGIN ===================== -->
     <section id="pantalla-login" class="pantalla pantalla-login" hidden>
         <form id="form-login" class="tarjeta-login" novalidate>
             <div class="escudo" aria-hidden="true">🛡️</div>
@@ -26,6 +27,7 @@
         </form>
     </section>
 
+    <!-- ===================== BARRA SUPERIOR (con sesión) ===================== -->
     <header id="barra" class="barra" hidden>
         <div class="marca">
             <span class="marca-logo" aria-hidden="true">🚒</span>
@@ -42,6 +44,7 @@
     </header>
 
     <main>
+        <!-- ===================== MENU ===================== -->
         <section id="pantalla-menu" class="pantalla" hidden>
             <h2 class="titulo-seccion">Sectores</h2>
             <div class="sectores">
@@ -70,6 +73,7 @@
             </div>
         </section>
 
+        <!-- ===================== CONTROL ===================== -->
         <section id="pantalla-control" class="pantalla" hidden>
             <div class="encabezado-pantalla">
                 <button type="button" id="volver-control" class="boton-volver">‹ Volver</button>
@@ -88,7 +92,17 @@
                 <div id="campos-control"></div>
             </div>
 
-            <button type="button" id="btn-guardar" class="boton boton-guardar" hidden>Guardar control</button>
+            <div id="pie-control" class="pie-control" hidden>
+                <div class="progreso-info">
+                    <span id="texto-progreso">0 de 0 revisados</span>
+                    <button type="button" id="ir-faltante" class="boton-link">Ver qué falta</button>
+                </div>
+                <div id="barra-progreso" class="barra-progreso" role="progressbar" aria-label="Progreso del control"
+                     aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div id="relleno-progreso" class="relleno-progreso"></div>
+                </div>
+                <button type="button" id="btn-guardar" class="boton boton-guardar" disabled>Guardar control</button>
+            </div>
         </section>
     </main>
 

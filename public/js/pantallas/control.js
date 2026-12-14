@@ -1,7 +1,7 @@
 // Pantalla de control
 
 /* global CONTROLES, etiquetaBoton, nombreUnidad, buscarUnidadEnApi, armarControl,
-   crearElemento, mostrarPantalla, mostrarAviso, mensajeDeError */
+   faltanItems, calcularProgreso, textoProgreso, crearElemento, mostrarPantalla, mostrarAviso, mensajeDeError */
 /* exported pantallaControl */
 
 const pantallaControl = (() => {
@@ -45,7 +45,7 @@ const pantallaControl = (() => {
         $("campos-control").replaceChildren();
         $("km-control").value = "";
         $("checklist").hidden = true;
-        $("btn-guardar").hidden = true;
+        $("pie-control").hidden = true;
         $("titulo-control").textContent = NOMBRES_SECTOR[sectorActual] || "Control";
         for (const boton of document.querySelectorAll(".btn-unidad")) boton.classList.remove("activa");
     }
@@ -72,7 +72,8 @@ const pantallaControl = (() => {
             unidadActual = unidad;
             itemsActuales = respuesta.cuerpo;
             $("campos-control").replaceChildren(renderizarChecklist(itemsActuales));
-            $("btn-guardar").hidden = false;
+            $("pie-control").hidden = false;
+            actualizarProgreso();
             $("checklist").scrollIntoView({ behavior: "smooth", block: "start" });
         } catch (error) {
             if (pedido !== pedidoChecklist) return;
@@ -188,12 +189,54 @@ const pantallaControl = (() => {
         return respuestas;
     }
 
+    function actualizarProgreso() {
+        const progreso = calcularProgreso(itemsActuales, leerRespuestas(itemsActuales));
+        const faltan = progreso.total - progreso.revisados;
+
+        $("texto-progreso").textContent = textoProgreso(progreso);
+        $("relleno-progreso").style.width = `${progreso.porcentaje}%`;
+        $("barra-progreso").setAttribute("aria-valuenow", String(progreso.porcentaje));
+        $("ir-faltante").hidden = progreso.completo;
+
+        const guardar = $("btn-guardar");
+        guardar.disabled = !progreso.completo;
+        guardar.textContent = progreso.completo ? "Guardar control" : `Faltan ${faltan} ${faltan === 1 ? "ítem" : "ítems"}`;
+
+        const pendientes = new Set(faltanItems(itemsActuales, leerRespuestas(itemsActuales)).map(f => String(f.id)));
+        for (const elemento of $("campos-control").querySelectorAll(".item.falta")) {
+            if (!pendientes.has(elemento.dataset.itemId)) quitarMarcaFaltante(elemento);
+        }
+    }
+
+    function quitarMarcaFaltante(elemento) {
+        elemento.classList.remove("falta");
+        const motivo = elemento.querySelector(".motivo-falta");
+        if (motivo) motivo.remove();
+    }
+
+    function irAlPrimeroQueFalta() {
+        const faltan = faltanItems(itemsActuales, leerRespuestas(itemsActuales));
+        for (const faltante of faltan) {
+            const elemento = elementoDeItem(faltante.id);
+            quitarMarcaFaltante(elemento);
+            elemento.classList.add("falta");
+            elemento.appendChild(crearElemento("p", "motivo-falta", faltante.motivo));
+        }
+        if (faltan.length) {
+            const primero = elementoDeItem(faltan[0].id);
+            primero.scrollIntoView({ behavior: "smooth", block: "center" });
+            const campo = primero.querySelector("input, textarea:not([hidden]), button");
+            if (campo) campo.focus({ preventScroll: true });
+        }
+    }
+
     function alTocarNivel(evento) {
         const nivel = evento.target.closest(".nivel");
         if (!nivel) return;
         for (const boton of nivel.parentElement.querySelectorAll(".nivel")) {
             boton.setAttribute("aria-pressed", String(boton === nivel));
         }
+        actualizarProgreso();
     }
 
     function alCambiarEstado(evento) {
@@ -201,6 +244,7 @@ const pantallaControl = (() => {
         const observacion = evento.target.closest(".item").querySelector('[name="observacion"]');
         observacion.hidden = evento.target.value !== "mal";
         if (!observacion.hidden) observacion.focus();
+        actualizarProgreso();
     }
 
     async function guardar() {
@@ -229,8 +273,7 @@ const pantallaControl = (() => {
         } catch (err) {
             mostrarAviso(`${mensajeDeError(err, "No se pudo guardar el control.")} El control no se guardó.`, "error");
         } finally {
-            boton.disabled = false;
-            boton.textContent = "Guardar control";
+            if (unidadActual) actualizarProgreso();
         }
     }
 
@@ -243,7 +286,9 @@ const pantallaControl = (() => {
             });
             $("campos-control").addEventListener("click", alTocarNivel);
             $("campos-control").addEventListener("change", alCambiarEstado);
+            $("campos-control").addEventListener("input", actualizarProgreso);
             $("btn-guardar").addEventListener("click", guardar);
+            $("ir-faltante").addEventListener("click", irAlPrimeroQueFalta);
         },
 
         abrir(sector) {
