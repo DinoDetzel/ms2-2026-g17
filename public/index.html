@@ -2,105 +2,105 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f0f0f">
     <title>Sistema Interno - Bomberos</title>
-    
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-    <section id="loginScreen">
-        <div class="login-box">
-            <div style="font-size: 50px; margin-bottom: 15px; color: #b80000;">🛡️</div>
-            <h1>Sistema de control y gestion</h1>
-            <p>Ing. White · Sistema Interno</p>
-            <form onsubmit="iniciarSesion(event)">
-                <input type="text" id="usuario-login" placeholder="USUARIO" autocapitalize="none" autocomplete="username">
-                <input type="password" id="password-login" placeholder="CONTRASEÑA" autocomplete="current-password">
-                <button type="submit" class="btn-login">INGRESAR</button>
-            </form>
-        </div>
+    <section id="pantalla-login" class="pantalla pantalla-login" hidden>
+        <form id="form-login" class="tarjeta-login" novalidate>
+            <div class="escudo" aria-hidden="true">🛡️</div>
+            <h1>Sistema de control y gestión</h1>
+            <p class="subtitulo">Ing. White · Sistema interno</p>
+
+            <label class="campo">Usuario
+                <input type="text" id="usuario-login" autocapitalize="none" autocomplete="username" required>
+            </label>
+            <label class="campo">Contraseña
+                <input type="password" id="password-login" autocomplete="current-password" required>
+            </label>
+            <p id="error-login" class="mensaje-error" role="alert" hidden></p>
+            <button type="submit" id="btn-ingresar" class="boton boton-principal">Ingresar</button>
+        </form>
     </section>
 
-    <section id="homeScreen">
-        <header>
-            <div style="display:flex; align-items:center; gap:15px;">
-                <div style="width:45px; height:45px; background:#b80000; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:20px; color:white;">
-                    🚒
-                </div>
-                <div>
-                    <strong style="display:block; font-size:16px;">SISTEMA OPERATIVO</strong>
-                    <span style="opacity:.6; font-size:11px;">BOMBEROS VOLUNTARIOS</span>
-                </div>
-            </div>
-            <div class="user-info">
-                <span id="user-display-name" style="color: #ff7a00; display:block;">Usuario</span>
-                <button class="btn-salir" onclick="cerrarSesion()">CERRAR SESIÓN</button>
-            </div>
-        </header>
-
-        <h2>SECTORES</h2>
-        <div class="sectors">
-            <div class="sector mat" onclick="mostrarBotonesMateriales()">
-                <div class="sector-content"><h3>Materiales</h3><span>Inventario · Herramientas</span></div>
-            </div>
-            <div class="sector auto" onclick="mostrarBotonesUnidades()">
-                <div class="sector-content"><h3>Automotores</h3><span>Unidades · VTV · Servicios</span></div>
-            </div>
-            <div class="sector elec" onclick="entrarElectricidad()">
-                <div class="sector-content"><h3>Electricidad</h3><span>Mantenimiento · Reparaciones</span></div>
+    <header id="barra" class="barra" hidden>
+        <div class="marca">
+            <span class="marca-logo" aria-hidden="true">🚒</span>
+            <div>
+                <strong>Sistema operativo</strong>
+                <span>Bomberos voluntarios</span>
             </div>
         </div>
+        <div class="usuario">
+            <span id="nombre-usuario" class="usuario-nombre"></span>
+            <span id="rol-usuario" class="usuario-rol"></span>
+            <button type="button" id="btn-salir" class="boton-chico">Salir</button>
+        </div>
+    </header>
 
-        <div class="contacts">
-            <h2 style="border-left-color: #fff;">ENCARGADOS</h2>
-            <div class="contact-grid">
-                <div class="contact" style="border-left: 3px solid #ff7a00;">
-                    <small style="color: #ff7a00;">MATERIALES</small><h4>Mauro Martinez</h4><p>Suboficial Mayor</p>
+    <main>
+        <section id="pantalla-menu" class="pantalla" hidden>
+            <h2 class="titulo-seccion">Sectores</h2>
+            <div class="sectores">
+                <button type="button" class="sector sector-mat" data-sector="MAT">
+                    <strong>Materiales</strong><span>Inventario · Herramientas</span>
+                </button>
+                <button type="button" class="sector sector-auto" data-sector="AUTO">
+                    <strong>Automotores</strong><span>Unidades · VTV · Servicios</span>
+                </button>
+                <button type="button" class="sector sector-elec" data-sector="ELEC">
+                    <strong>Electricidad</strong><span>Mantenimiento · Reparaciones</span>
+                </button>
+            </div>
+
+            <h2 class="titulo-seccion">Encargados</h2>
+            <div class="encargados">
+                <div class="encargado encargado-mat">
+                    <small>Materiales</small><strong>Mauro Martinez</strong><span>Suboficial Mayor</span>
                 </div>
-                <div class="contact" style="border-left: 3px solid #b80000;">
-                    <small style="color: #b80000;">AUTOMOTORES</small><h4>Kevin Ftuli</h4><p>Suboficial Ayudante 1°</p>
+                <div class="encargado encargado-auto">
+                    <small>Automotores</small><strong>Kevin Ftuli</strong><span>Suboficial Ayudante 1°</span>
                 </div>
-                <div class="contact" style="border-left: 3px solid #ffd000;">
-                    <small style="color: #ffd000;">ELECTRICIDAD</small><h4>Miguel Alfaro</h4><p>Suboficial Ayudante 1°</p>
+                <div class="encargado encargado-elec">
+                    <small>Electricidad</small><strong>Miguel Alfaro</strong><span>Suboficial Ayudante 1°</span>
                 </div>
             </div>
-        </div>
-        <!-- El panel de administrador se carga por JS -->
-        <div id="panel-admin-vencimientos" style="display:none; margin-top:40px; padding:20px; border:1px solid #b80000; border-radius:10px;"></div>
-    </section>
+        </section>
 
-    <!-- Sistema Gestion (Unidades/Materiales) -->
-    <div id="sistema-gestion">
-        <div class="top-bar">
-            <h2 id="titulo-control" style="margin:0; border:none;">CONTROL</h2>
-            <button class="btn-volver" onclick="volverAlMenu()">VOLVER</button>
-        </div>
-        
-        <div id="contenedor-fecha" class="container-checklist" style="margin-top:0; margin-bottom:20px; border-left: 5px solid #ff7a00;">
-            <span style="display:block; margin-bottom:10px; color:#ff7a00; font-weight:bold;">FECHA DEL CONTROL</span>
-            <input type="date" id="fecha-control" class="form-input">
-        </div>
+        <section id="pantalla-control" class="pantalla" hidden>
+            <div class="encabezado-pantalla">
+                <button type="button" id="volver-control" class="boton-volver">‹ Volver</button>
+                <h2 id="titulo-control">Control</h2>
+            </div>
 
-        <div id="grilla-materiales" class="grid-unidades" style="display:none;"></div>
-        <div id="grilla-unidades" class="grid-unidades" style="display:none;"></div>
-        <div id="contenedor-alertas" style="display:none;"></div>
-        
-        <div id="contenedor-km" class="container-checklist" style="display:none; margin-top:0; margin-bottom:20px;">
-            <span style="display:block; margin-bottom:10px; color:#ff7a00; font-weight:bold;">KILOMETRAJE ACTUAL</span>
-            <input type="number" id="km-u1" placeholder="Ej: 45000" class="form-input">
-        </div>
+            <div id="grilla-unidades" class="grilla-unidades"></div>
 
-        <div id="campos-control"></div>
-        <button id="btn-nube" class="btn-save" style="display:none;" onclick="finalizarYEnviar()">GUARDAR CONTROL</button>
-    </div>
+            <div id="checklist" class="checklist" hidden>
+                <p class="dato-control">Fecha del control: <strong id="fecha-control"></strong> · se registra al guardar</p>
+                <div id="contenedor-km" class="tarjeta" hidden>
+                    <label class="campo">Kilometraje actual
+                        <input type="number" id="km-control" inputmode="numeric" min="0" step="1" placeholder="Ej: 45000">
+                    </label>
+                </div>
+                <div id="campos-control"></div>
+            </div>
+
+            <button type="button" id="btn-guardar" class="boton boton-guardar" hidden>Guardar control</button>
+        </section>
+    </main>
+
+    <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
 
     <script src="js/data.js"></script>
     <script src="js/controles.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/dom.js"></script>
+    <script src="js/pantallas/login.js"></script>
+    <script src="js/pantallas/menu.js"></script>
+    <script src="js/pantallas/control.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>
-
-
-
-
