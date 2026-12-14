@@ -1,6 +1,6 @@
 // Arranque de index.html: crea el cliente de la API y conecta las pantallas.
 
-/* global crearApi, borrarSesionVieja, mostrarAviso, mensajeDeError, pantallaLogin, pantallaMenu, pantallaControl */
+/* global crearApi, borrarSesionVieja, mostrarAviso, mensajeDeError, pantallaLogin, pantallaMenu, pantallaControl, pantallaUsuarios */
 
 let usuarioActivo = null;
 
@@ -34,9 +34,11 @@ function iniciarApp() {
     pantallaLogin.iniciar({ api, alIngresar: entrar });
     pantallaMenu.iniciar({
         alElegirSector: (sector) => pantallaControl.abrir(sector),
+        alAbrirUsuarios: () => pantallaUsuarios.abrir(),
         alSalir: () => salir()
     });
     pantallaControl.iniciar({ api, alVolver: volverAlMenu });
+    pantallaUsuarios.iniciar({ api, alVolver: volverAlMenu, obtenerUsuario: () => usuarioActivo });
 
     borrarSesionVieja();
     if (!api.haySesion()) return pantallaLogin.mostrar();

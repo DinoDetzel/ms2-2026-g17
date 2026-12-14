@@ -47,7 +47,7 @@
         <!-- ===================== MENU ===================== -->
         <section id="pantalla-menu" class="pantalla" hidden>
             <h2 class="titulo-seccion">Sectores</h2>
-            <div class="sectores">
+            <div class="sectores" data-permiso="control">
                 <button type="button" class="sector sector-mat" data-sector="MAT">
                     <strong>Materiales</strong><span>Inventario · Herramientas</span>
                 </button>
@@ -56,6 +56,13 @@
                 </button>
                 <button type="button" class="sector sector-elec" data-sector="ELEC">
                     <strong>Electricidad</strong><span>Mantenimiento · Reparaciones</span>
+                </button>
+            </div>
+
+            <div data-permiso="usuarios" hidden>
+                <h2 class="titulo-seccion">Administración</h2>
+                <button type="button" id="btn-usuarios" class="opcion-menu">
+                    <strong>Usuarios</strong><span>Altas, roles y bajas</span>
                 </button>
             </div>
 
@@ -104,17 +111,54 @@
                 <button type="button" id="btn-guardar" class="boton boton-guardar" disabled>Guardar control</button>
             </div>
         </section>
+
+        <section id="pantalla-usuarios" class="pantalla" hidden>
+            <div class="encabezado-pantalla">
+                <button type="button" id="volver-usuarios" class="boton-volver">‹ Volver</button>
+                <h2>Usuarios</h2>
+            </div>
+
+            <form id="form-usuario" class="tarjeta formulario" novalidate>
+                <h3>Nuevo usuario</h3>
+                <label class="campo">Usuario <input name="usuario" autocapitalize="none" autocomplete="off"></label>
+                <div class="fila-campos">
+                    <label class="campo">Nombre <input name="nombre" autocomplete="off"></label>
+                    <label class="campo">Apellido <input name="apellido" autocomplete="off"></label>
+                </div>
+                <div class="fila-campos">
+                    <label class="campo">Contraseña <input name="password" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></label>
+                    <label class="campo">Rol
+                        <select name="rol" class="campo-select">
+                            <option value="bombero">bombero</option>
+                            <option value="encargado">encargado</option>
+                            <option value="admin">admin</option>
+                        </select>
+                    </label>
+                </div>
+                <p id="error-alta" class="mensaje-error" role="alert" hidden></p>
+                <button type="submit" id="btn-crear-usuario" class="boton boton-principal">Crear usuario</button>
+            </form>
+
+            <div class="encabezado-lista">
+                <h3>Usuarios cargados</h3>
+                <span id="cantidad-usuarios" class="texto-suave"></span>
+            </div>
+            <p id="error-usuarios" class="mensaje-error" role="alert" hidden></p>
+            <ul id="lista-usuarios" class="lista-usuarios"></ul>
+        </section>
     </main>
 
     <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
 
     <script src="js/data.js"></script>
     <script src="js/controles.js"></script>
+    <script src="js/roles.js"></script>
     <script src="js/api.js"></script>
     <script src="js/dom.js"></script>
     <script src="js/pantallas/login.js"></script>
     <script src="js/pantallas/menu.js"></script>
     <script src="js/pantallas/control.js"></script>
+    <script src="js/pantallas/usuarios.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>
