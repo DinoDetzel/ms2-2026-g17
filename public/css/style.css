@@ -119,12 +119,13 @@ main { padding: var(--espacio); max-width: 960px; margin: 0 auto; }
 }
 .marca { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .marca-logo {
-    width: 40px; height: 40px; flex-shrink: 0;
+    width: 44px; height: 44px; flex-shrink: 0;
     display: grid; place-items: center;
-    background: var(--rojo); border-radius: 10px; font-size: 20px;
+    background: var(--superficie-2); border: 2px solid var(--rojo); border-radius: 10px;
+    font-size: 30px; line-height: 1;
 }
-.marca strong { display: block; font-size: 14px; text-transform: uppercase; }
-.marca span { display: block; font-size: 11px; color: var(--texto-suave); text-transform: uppercase; }
+.marca-texto strong { display: block; font-size: 14px; text-transform: uppercase; }
+.marca-texto span { display: block; font-size: 11px; color: var(--texto-suave); text-transform: uppercase; }
 .usuario { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
 .usuario-nombre { color: var(--naranja); font-weight: 700; font-size: 14px; }
 .usuario-rol { font-size: 11px; color: var(--texto-suave); text-transform: uppercase; letter-spacing: 1px; }
@@ -147,7 +148,9 @@ main { padding: var(--espacio); max-width: 960px; margin: 0 auto; }
 .sector-auto strong { color: var(--rojo); }
 .sector-elec { border-left-color: var(--amarillo); }
 .sector-elec strong { color: var(--amarillo); }
-.opcion-menu { border-left-color: var(--texto); }
+.opcion-menu { border-left-color: var(--texto); color: inherit; text-decoration: none; }
+.opcion-control { border-left-color: var(--verde); }
+.opcion-control strong { color: var(--verde); }
 
 .encargados { display: grid; gap: 10px; }
 .encargado {
