@@ -84,6 +84,51 @@ function armarControl(unidad, items, respuestas, kmTexto) {
     return { cuerpo };
 }
 
+// Progreso del checklist. 
+
+function esObligatorio(item) {
+    return item.tipo !== "escritura";
+}
+
+// Por qué le falta algo a un item, o null si ya esta completo
+function motivoFaltante(item, respuesta) {
+    const r = respuesta || {};
+    if (item.tipo === "escritura") return null;
+    if (item.tipo === "combustible") {
+        return typeof r.valor === "string" && r.valor.trim() ? null : "Falta elegir el nivel";
+    }
+    if (r.estado === "bien") return null;
+    if (r.estado === "mal") {
+        return typeof r.observacion === "string" && r.observacion.trim() ? null : "Falta detallar el problema";
+    }
+    return "Falta marcar Bien o Mal";
+}
+
+// Items que todavía no se pueden enviar
+function faltanItems(items, respuestas) {
+    return (items || [])
+        .map(item => ({ item, motivo: motivoFaltante(item, respuestas && respuestas[item.id]) }))
+        .filter(({ motivo }) => motivo !== null)
+        .map(({ item, motivo }) => ({ id: item.id, descripcion: item.descripcion, categoria: item.categoria, motivo }));
+}
+
+// Solo cuentan los items obligatorios.
+// completo: no falta nada y hay algo para enviar
+function calcularProgreso(items, respuestas) {
+    const lista = items || [];
+    const total = lista.filter(esObligatorio).length;
+    const faltan = faltanItems(lista, respuestas).length;
+    const revisados = total - faltan;
+    let porcentaje = 0;
+    if (total > 0) porcentaje = Math.round((revisados / total) * 100);
+    else if (lista.length > 0) porcentaje = 100; // solo items opcionales
+    return { revisados, total, porcentaje, completo: lista.length > 0 && faltan === 0 };
+}
+
+function textoProgreso({ revisados, total }) {
+    return `${revisados} de ${total} revisados`;
+}
+
 // Texto del header con el usuario logueado (lo que devuelve GET /api/auth/yo).
 // Si faltan nombre y apellido se muestra el nombre de usuario.
 function nombreParaMostrar(usuario) {
@@ -104,6 +149,9 @@ if (typeof module !== "undefined" && module.exports) {
         nombreParaMostrar,
         nombreEnBase,
         buscarUnidadEnApi,
-        armarControl
+        armarControl,
+        faltanItems,
+        calcularProgreso,
+        textoProgreso
     };
 }

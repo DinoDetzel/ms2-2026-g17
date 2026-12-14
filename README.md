@@ -41,26 +41,27 @@ El objetivo principal es facilitar el seguimiento del mantenimiento y permitir q
 
 Lo que se puede usar hoy al ejecutar el proyecto en `http://localhost:3000`:
 
-- **Ingreso al sistema:** se ingresa con usuario y contraseña, validados por la API contra la base de datos (las contraseñas se guardan como hash). El navegador guarda solo un token de sesión, que dura 12 horas o hasta que se presiona `CERRAR SESIÓN`. En el encabezado se muestra el nombre y apellido del usuario.
+- **Ingreso al sistema:** se ingresa con usuario y contraseña, validados por la API contra la base de datos (las contraseñas se guardan como hash). El navegador guarda solo un token de sesión, que dura 12 horas o hasta que se presiona `Salir`. En la barra superior se muestran el nombre, el apellido y el rol del usuario.
 - **Base de datos:** SQLite en `datos/bomberos.db`, que se crea sola al iniciar el servidor con las unidades y checklists de `public/js/data.js`. El primer admin se crea con `npm run crear-admin` (ver la sección *Base de datos y primer usuario*).
 - **API:** usuarios y roles (`bombero`, `encargado`, `admin`), guardado y consulta de controles, pendientes, mantenimiento por km y resumen del día. Detalle en [docs/api.md](docs/api.md).
-- **Menú de sectores:** acceso a `Materiales`, `Automotores` y `Electricidad`, junto con los datos de los encargados de cada sector.
+- **Menú según el rol:** todos ven los sectores (`Materiales`, `Automotores` y `Electricidad`), `Control operativo` y los datos de los encargados de cada sector. `Usuarios` aparece solo para el admin. Esconder una opción es solo visual: los permisos los controla la API, que responde 403 a un rol sin permiso.
 - **Automotores:** grilla con las 14 unidades del cuartel. Al elegir una se muestra su checklist de control, con carga del nivel de combustible y del kilometraje actual.
 - **Materiales:** grilla con las unidades que llevan equipamiento, más `CENTRAL` y `DESTACAMENTO`. Cada checklist muestra la cantidad que debería haber de cada elemento.
-- **Checklists de control:** los ítems de cada unidad se piden a la API. Cada ítem se marca como `Bien` o `Mal`; al marcar `Mal` se habilita un campo para detallar el problema. Algunos ítems piden un dato escrito (por ejemplo, horas de uso o cantidad de aire de un cilindro).
-- **Guardar el control:** `GUARDAR CONTROL` revisa que no falte nada (ítems sin marcar, `Mal` sin detalle, nivel de combustible y kilometraje en Automotores) y lo manda a `POST /api/controles`. La fecha y el usuario los pone el servidor. Si la sesión venció, vuelve al login.
+- **Checklists de control:** los ítems de cada unidad se piden a la API. Cada ítem se marca como `Bien` o `Mal`; al marcar `Mal` se abre un campo para detallar el problema. El nivel de combustible se elige con botones (`VACIO`, `1/4`, `1/2`, `3/4`, `LLENO`). Algunos ítems piden un dato escrito (por ejemplo, horas de uso o cantidad de aire de un cilindro); esos son opcionales.
+- **Barra de progreso:** abajo de la pantalla se ve cuántos ítems obligatorios van revisados (por ejemplo, `28 de 30 revisados`). Mientras falte algo, el botón dice `Faltan N ítems` y no deja guardar; `Ver qué falta` marca los ítems incompletos y lleva al primero.
+- **Guardar el control:** `Guardar control` revisa el kilometraje en Automotores y manda el control a `POST /api/controles`. La fecha y el usuario los pone el servidor. Al guardar se avisa cuántos ítems quedaron pendientes de arreglo. Si la sesión venció, vuelve al login.
+- **Control operativo (historial y pendientes):** se abre desde el menú. Tiene una pantalla de inicio con el resumen del día (unidades sin controlar, pendientes y avisos de service), el historial de controles con filtros por unidad y por fechas y el detalle de cada control, y los pendientes (ítems marcados `Mal` sin resolver) agrupados por unidad. Solo `encargado` y `admin` pueden marcar un pendiente como resuelto.
+- **Usuarios (solo admin):** crear usuarios, cambiar su rol y darlos de baja o reactivarlos. Un admin no puede cambiar su propio rol ni darse de baja.
+- **Pensado para celular:** la interfaz se diseñó primero para pantallas chicas (botones grandes, barra de progreso fija abajo) y se adapta a tablet y PC.
 - **Agregar unidades:** las grillas y los checklists se generan a partir de `public/js/data.js` (la base carga desde ahí las unidades que falten al iniciar el servidor), así que para sumar una unidad alcanza con cargar su lista ahí.
 
 ## 🚒 Funcionalidades a implementar
 
 Lo que está planificado y todavía no está implementado:
 
-- **Historial de controles en pantalla:** la API ya permite consultarlos (`GET /api/controles`), pero todavía no hay pantalla para verlos.
 - **Sector Electricidad:** gestión de tareas sobre las luces de las autobombas y las instalaciones eléctricas del cuartel. Hoy el botón solo muestra un aviso de que está en construcción.
 - **Inventario y stock:** administrar altas, bajas y el estado de herramientas y equipamiento especializado (trauma, rescate en altura, riesgo eléctrico, equipos de respiración autónoma).
 - **Vencimientos y alertas:** seguimiento de VTV, services y otros vencimientos de las unidades, con avisos de lo que requiere atención.
-- **Tareas pendientes:** listado de mantenimientos necesarios y equipos que requieren revisión, generado a partir de los controles con ítems en `Mal`.
-- **Pantallas de usuarios y pendientes:** los usuarios, roles y pendientes ya existen en la API, pero todavía no tienen pantalla.
 - **Grillas desde el backend:** los botones de las grillas todavía salen de `data.js`; los checklists ya se piden a la API.
 
 ## 🛠️ Tecnologías
@@ -110,11 +111,18 @@ ms2-2026-g17/
 │
 ├── public/
 │   ├── css/
-│   │   └── style.css
+│   │   ├── style.css       (login, menu, control y usuarios)
+│   │   └── historial.css
 │   ├── js/
-│   │   ├── app.js          (interfaz, usa el DOM)
-│   │   ├── controles.js    (logica sin DOM, se testea)
-│   │   └── data.js         (checklists por unidad)
+│   │   ├── historial/      (inicio, historial y pendientes de Control operativo)
+│   │   ├── pantallas/      (login, menu, control y usuarios: usan el DOM)
+│   │   ├── api.js          (cliente de la API y token de sesion, se testea)
+│   │   ├── app.js          (arranque: conecta las pantallas)
+│   │   ├── controles.js    (logica del checklist sin DOM, se testea)
+│   │   ├── data.js         (checklists por unidad)
+│   │   ├── dom.js          (ayudas para dibujar)
+│   │   └── roles.js        (que ve cada rol y alta de usuarios, se testea)
+│   ├── historial.html
 │   └── index.html
 │
 ├── src/
@@ -212,10 +220,15 @@ La base es un archivo SQLite (`datos/bomberos.db` por defecto). No hay que insta
 
 La carpeta `datos/` está en `.gitignore`: cada uno tiene su propia base local.
 
-Para entrar hace falta un usuario. El primero tiene que ser un admin, que después crea a los demás desde la API (`POST /api/usuarios`):
+Para entrar hace falta un usuario. El primero tiene que ser un admin, que después crea a los demás desde la pantalla `Usuarios` (o con `POST /api/usuarios`):
 ```bash
 ADMIN_PASSWORD='una-clave-larga' npm run crear-admin
 ```
+En Windows (PowerShell):
+```powershell
+$env:ADMIN_PASSWORD='una-clave-larga'; npm run crear-admin
+```
+También se puede poner `ADMIN_PASSWORD` en el `.env` y correr solo `npm run crear-admin`.
 La contraseña tiene que tener al menos 8 caracteres. El usuario es `admin` salvo que se defina `ADMIN_USUARIO`. Si ese usuario ya existe, no se modifica. Mientras no haya ningún admin, el servidor lo avisa al iniciar.
 
 Para empezar de cero, borrar la carpeta `datos/` (se pierden los controles y usuarios cargados).
@@ -284,7 +297,12 @@ Qué se prueba:
 - `test/rutas.test.js`, `test/validaciones.test.js` y los de reglas (`reincidentes`, `mantenimiento`, `trazabilidad`, `resumen`): las rutas de la API y sus reglas.
 - `test/contrato.test.js`: que la base SQLite y el login real cumplan la misma interfaz que los dobles de prueba.
 - `test/db.test.js`: carga de unidades desde `data.js`, admin inicial, tokens vencidos o ajenos, y un recorrido completo de la API con la base real (en memoria, no deja archivos).
-- `test/controles.test.js`: `obtenerControles`, nombres de unidades y nombre del usuario en el encabezado, con casos normales, límite y de error.
+- `test/controles.test.js`: `obtenerControles`, nombres de unidades, nombre del usuario en el encabezado y armado del control que se envía, con casos normales, límite y de error.
+- `test/progreso.test.js`: qué ítems faltan y la barra de progreso (con 0 y con todos revisados), y que use las mismas reglas que el guardado.
+- `test/roles.test.js`: qué opciones ve cada rol y el formulario de alta de usuarios.
+- `test/api-cliente.test.js` y `test/sesion.test.js`: el cliente de la API del frontend y que el token de sesión se guarde en un solo lugar, compartido por todas las pantallas.
+- `test/menu.test.js`: que el menú tenga el acceso a `Control operativo` y que lo vean todos los roles.
+- `test/historial-filtros.test.js` y `test/historial-api.test.js`: filtros y fechas del historial, agrupación de pendientes y su cliente de la API.
 - `test/datos.test.js`: que los checklists de `data.js` estén bien cargados.
 
 Si todo está bien la salida termina con `fail 0`. Los tests marcados como `todo` son problemas detectados en los datos que todavía no corregimos; se muestran pero no hacen fallar la corrida.
@@ -302,6 +320,6 @@ Qué encontramos con ESLint y los tests, y qué cambiamos: [docs/calidad.md](doc
 
 ## 🚧 Estado actual
 
-El proyecto se encuentra en desarrollo. El backend en Node.js y Express tiene base de datos SQLite, login con roles y la API completa de controles. El frontend ya usa el login real, pide los checklists a la API y guarda los controles en la base.
+El proyecto se encuentra en desarrollo. El backend en Node.js y Express tiene base de datos SQLite, login con roles y la API completa de controles. El frontend usa el login real, guarda los controles en la base, muestra el historial y los pendientes, y permite administrar usuarios.
 
-Tiene tests automatizados del backend, de la base de datos, de la lógica del checklist y de los datos. La interfaz (navegación y pantallas) todavía se prueba a mano.
+Tiene tests automatizados del backend, de la base de datos, de la lógica del frontend (checklist, progreso, roles, historial y cliente de la API) y de los datos. La interfaz (navegación y pantallas) se prueba a mano.
