@@ -3,7 +3,7 @@ const globals = require("globals");
 
 // Funciones que se llaman desde onclick en index.html o que se comparten
 // entre scripts del navegador. ESLint no ve esos usos y las marcaria como no usadas.
-const usadasDesdeHtml = "^(iniciarSesion|cerrarSesion|mostrarBotones.*|entrarElectricidad|volverAlMenu|setFuel|toggleObs|finalizarYEnviar|obtenerControles|esUnidadEspecial|etiquetaBoton|nombreUnidad|armarUsuario|CONTROLES|CONTROLES_.*)$";
+const usadasDesdeHtml = "^(iniciarSesion|cerrarSesion|mostrarBotones.*|entrarElectricidad|volverAlMenu|setFuel|toggleObs|finalizarYEnviar|obtenerControles|esUnidadEspecial|etiquetaBoton|nombreUnidad|nombreParaMostrar|buscarUnidadEnApi|armarControl|CONTROLES|CONTROLES_.*)$";
 
 module.exports = [
     {
@@ -37,7 +37,9 @@ module.exports = [
                 obtenerControles: "readonly",
                 etiquetaBoton: "readonly",
                 nombreUnidad: "readonly",
-                armarUsuario: "readonly"
+                nombreParaMostrar: "readonly",
+                buscarUnidadEnApi: "readonly",
+                armarControl: "readonly"
             }
         },
         rules: {

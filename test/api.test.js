@@ -2,7 +2,9 @@ const { test, describe } = require("node:test");
 const assert = require("node:assert/strict");
 const request = require("supertest");
 
-const app = require("../src/app");
+const { crearApp } = require("../src/app");
+
+const app = crearApp();
 
 describe("API del servidor", () => {
     test("GET /api/health responde 200 con estado ok", async () => {

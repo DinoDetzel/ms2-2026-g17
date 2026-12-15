@@ -19,3 +19,5 @@ build/
 # Local caches and operating system files
 .cache/
 .DS_Store
+# Base de datos SQLite local (se crea sola al iniciar el servidor)
+datos/
